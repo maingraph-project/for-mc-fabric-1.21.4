@@ -111,15 +111,15 @@ public class GuiNodeRenderer {
             float size = 4.0f;
             if (port.type == NodeDefinition.PortType.EXEC) {
                 if (isConnected) {
-                    renderTriangle(guiGraphics, px - size, py - size, px + size, py, px - size, py + size, color);
+                    renderTriangle(guiGraphics, px - size, py - size, px + size, py, px - size, py + size, color, zoom);
                 } else {
-                    renderTriangleOutline(guiGraphics, px - size, py - size, px + size, py, px - size, py + size, color);
+                    renderTriangleOutline(guiGraphics, px - size, py - size, px + size, py, px - size, py + size, color, zoom);
                 }
             } else {
                 if (isConnected) {
-                    drawCircle(guiGraphics, px, py, (int)size, color);
+                    drawCircle(guiGraphics, px, py, (int)size, color, zoom);
                 } else {
-                    drawCircleOutline(guiGraphics, px, py, (int)size, color);
+                    drawCircleOutline(guiGraphics, px, py, (int)size, color, zoom);
                 }
             }
         } else if (zoom > 0.15f) {
@@ -213,69 +213,79 @@ public class GuiNodeRenderer {
         }
     }
 
-    private static void renderTriangle(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, float x3, float y3, int color) {
+    private static void renderTriangle(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, float x3, float y3, int color, float zoom) {
         float minY = Math.min(y1, Math.min(y2, y3));
         float maxY = Math.max(y1, Math.max(y2, y3));
-        int iMinY = (int) Math.floor(minY);
-        int iMaxY = (int) Math.ceil(maxY);
         
-        for (int y = iMinY; y <= iMaxY; y++) {
+        // Scanline step based on zoom to ensure no gaps
+        float step = Math.max(0.1f, Math.min(1.0f, 1.0f / zoom));
+        if (zoom > 1.0f) step = 0.5f; // Extra smooth when zoomed in
+        
+        for (float y = minY; y < maxY; y += step) {
+            float fy = y + step / 2.0f;
             float minX = Float.MAX_VALUE;
             float maxX = -Float.MAX_VALUE;
             boolean intersected = false;
             float[][] v = {{x1, y1}, {x2, y2}, {x3, y3}, {x1, y1}};
             for (int i = 0; i < 3; i++) {
                 float ey1 = v[i][1], ey2 = v[i+1][1];
-                if ((ey1 <= y && ey2 > y) || (ey2 <= y && ey1 > y)) {
+                if ((ey1 <= fy && ey2 > fy) || (ey2 <= fy && ey1 > fy)) {
                     float ex1 = v[i][0], ex2 = v[i+1][0];
-                    float ix = ex1 + (y - ey1) * (ex2 - ex1) / (ey2 - ey1);
+                    float ix = ex1 + (fy - ey1) * (ex2 - ex1) / (ey2 - ey1);
                     if (ix < minX) minX = ix;
                     if (ix > maxX) maxX = ix;
                     intersected = true;
                 }
             }
             if (intersected) {
-                guiGraphics.fill((int)minX, y, (int)maxX + 1, y + 1, color);
+                // Ensure the fill height is at least 1 pixel in screen space
+                float fillHeight = Math.max(step, 1.0f / zoom);
+                guiGraphics.fill((int)Math.floor(minX), (int)Math.floor(y), (int)Math.ceil(maxX), (int)Math.ceil(y + fillHeight), color);
             }
         }
     }
 
-    private static void renderTriangleOutline(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, float x3, float y3, int color) {
-        drawLine(guiGraphics, x1, y1, x2, y2, color);
-        drawLine(guiGraphics, x2, y2, x3, y3, color);
-        drawLine(guiGraphics, x3, y3, x1, y1, color);
+    private static void renderTriangleOutline(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, float x3, float y3, int color, float zoom) {
+        drawLine(guiGraphics, x1, y1, x2, y2, color, zoom);
+        drawLine(guiGraphics, x2, y2, x3, y3, color, zoom);
+        drawLine(guiGraphics, x3, y3, x1, y1, color, zoom);
     }
 
-    private static void drawLine(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, int color) {
-        if (Math.abs(x1 - x2) < 0.5f) {
-            guiGraphics.fill((int)x1, (int)Math.min(y1, y2), (int)x1 + 1, (int)Math.max(y1, y2) + 1, color);
-            return;
-        }
-        if (Math.abs(y1 - y2) < 0.5f) {
-            guiGraphics.fill((int)Math.min(x1, x2), (int)y1, (int)Math.max(x1, x2) + 1, (int)y1 + 1, color);
-            return;
-        }
+    private static void drawLine(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, int color, float zoom) {
         float dx = x2 - x1;
         float dy = y2 - y1;
         float len = (float) Math.sqrt(dx * dx + dy * dy);
-        if (len < 0.5f) return;
+        if (len < 0.1f) return;
+
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(x1, y1, 0.0f);
-        float angle = (float) Math.atan2(dy, dx);
+        float angle = (float) Math.toDegrees(Math.atan2(dy, dx));
         guiGraphics.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
-        guiGraphics.fill(0, 0, (int)len, 1, color);
+        
+        float thickness = Math.max(1.0f, 1.0f / zoom);
+        int offY1 = (int) Math.floor(-thickness / 2.0f);
+        int offY2 = (int) Math.ceil(thickness / 2.0f);
+        
+        guiGraphics.fill(0, offY1, (int)Math.ceil(len), offY2, color);
         guiGraphics.pose().popPose();
     }
 
-    private static void drawCircle(GuiGraphics guiGraphics, float cx, float cy, int radius, int color) {
-        int r2 = radius * radius;
-        for (int y = -radius; y <= radius; y++) {
-            int xSpan = (int) Math.sqrt(r2 - y * y);
-            guiGraphics.fill((int)(cx - xSpan), (int)(cy + y), (int)(cx + xSpan + 1), (int)(cy + y + 1), color);
+    private static void drawCircle(GuiGraphics guiGraphics, float cx, float cy, int radius, int color, float zoom) {
+        float r2 = radius * radius;
+        // Increase sampling for smoother circles
+        float step = Math.max(0.1f, Math.min(1.0f, 1.0f / zoom));
+        if (zoom > 1.0f) step = 0.5f;
+        
+        for (float y = -radius; y < radius; y += step) {
+            float fy = y + step / 2.0f;
+            float xSpan = (float) Math.sqrt(Math.max(0, r2 - fy * fy));
+            
+            float fillHeight = Math.max(step, 1.0f / zoom);
+            guiGraphics.fill((int)Math.floor(cx - xSpan), (int)Math.floor(cy + y), (int)Math.ceil(cx + xSpan), (int)Math.ceil(cy + y + fillHeight), color);
         }
     }
 
-    private static void drawCircleOutline(GuiGraphics guiGraphics, float cx, float cy, int radius, int color) {
+    private static void drawCircleOutline(GuiGraphics guiGraphics, float cx, float cy, int radius, int color, float zoom) {
         int segments = radius > 10 ? 16 : 8;
         float lastX = cx + radius;
         float lastY = cy;
@@ -283,7 +293,7 @@ public class GuiNodeRenderer {
             float angle = (float) (i * 2 * Math.PI / segments);
             float x = (float) (cx + Math.cos(angle) * radius);
             float y = (float) (cy + Math.sin(angle) * radius);
-            drawLine(guiGraphics, lastX, lastY, x, y, color);
+            drawLine(guiGraphics, lastX, lastY, x, y, color, zoom);
             lastX = x;
             lastY = y;
         }

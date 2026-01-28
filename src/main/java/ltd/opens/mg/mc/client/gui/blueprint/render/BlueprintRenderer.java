@@ -77,7 +77,7 @@ public class BlueprintRenderer {
         // LOD for connections
         if (zoom < 0.15f) {
             // Straight line for very far zoom
-            drawLine(guiGraphics, x1, y1, x2, y2, color);
+            drawLine(guiGraphics, x1, y1, x2, y2, color, zoom);
             return;
         }
 
@@ -109,28 +109,34 @@ public class BlueprintRenderer {
             float x = b0 * x1 + b1 * cp1x + b2 * cp2x + b3 * x2;
             float y = b0 * y1 + b1 * cp1y + b2 * cp2y + b3 * y2;
             
-            drawLine(guiGraphics, lastX, lastY, x, y, color);
+            drawLine(guiGraphics, lastX, lastY, x, y, color, zoom);
             lastX = x;
             lastY = y;
         }
     }
 
-    public static void drawLine(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, int color) {
+    public static void drawLine(GuiGraphics guiGraphics, float x1, float y1, float x2, float y2, int color, float zoom) {
         float dx = x2 - x1;
         float dy = y2 - y1;
         float len = (float) Math.sqrt(dx * dx + dy * dy);
-        if (len < 0.5f) return;
+        if (len < 0.1f) return;
 
         // Use PoseStack for efficient rotated rectangle drawing
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(x1, y1, 0.0f);
         
-        float angle = (float) Math.atan2(dy, dx);
+        float angle = (float) Math.toDegrees(Math.atan2(dy, dx));
         guiGraphics.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
         
-        // Draw the line as a thin rectangle
-        // Thickness is 2.0f
-        guiGraphics.fill(0, -1, (int)len, 1, color);
+        // Ensure line thickness is at least 1 pixel in screen space
+        float thickness = Math.max(1.5f, 1.0f / zoom);
+        float halfThickness = thickness / 2.0f;
+        
+        int offY1 = (int) Math.floor(-halfThickness);
+        int offY2 = (int) Math.ceil(halfThickness);
+        
+        // Draw the line as a rectangle
+        guiGraphics.fill(0, offY1, (int)Math.ceil(len), offY2, color);
         
         guiGraphics.pose().popPose();
     }

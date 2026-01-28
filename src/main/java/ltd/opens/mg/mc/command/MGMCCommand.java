@@ -11,6 +11,14 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import ltd.opens.mg.mc.core.blueprint.BlueprintManager;
+import ltd.opens.mg.mc.core.blueprint.engine.BlueprintEngine;
+import ltd.opens.mg.mc.core.blueprint.engine.NodeContext;
+import net.minecraft.server.level.ServerLevel;
+import java.util.ArrayList;
+import java.util.List;
+
 public class MGMCCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -23,6 +31,63 @@ public class MGMCCommand {
             .then(Commands.literal("reload")
                 .executes(MGMCCommand::reloadBlueprints))
         );
+
+        // Register /mgrun as a top-level command
+        dispatcher.register(Commands.literal("mgrun")
+            .requires(source -> source.hasPermission(2))
+            .then(Commands.argument("blueprint", StringArgumentType.string())
+                .then(Commands.argument("event", StringArgumentType.string())
+                    .executes(context -> runBlueprint(context, new String[0]))
+                    .then(Commands.argument("args", StringArgumentType.greedyString())
+                        .executes(context -> {
+                            String argsStr = StringArgumentType.getString(context, "args").trim();
+                            String[] args = argsStr.isEmpty() ? new String[0] : argsStr.split("\\s+");
+                            return runBlueprint(context, args);
+                        }))
+                )
+            )
+        );
+    }
+
+    private static int runBlueprint(CommandContext<CommandSourceStack> context, String[] args) {
+        String blueprintName = StringArgumentType.getString(context, "blueprint");
+        String eventName = StringArgumentType.getString(context, "event");
+        CommandSourceStack source = context.getSource();
+
+        BlueprintManager manager = MaingraphforMC.getServerManager();
+        if (manager == null) {
+            source.sendFailure(Component.literal("Server manager not initialized."));
+            return 0;
+        }
+
+        var blueprint = manager.getBlueprint(source.getServer(), blueprintName);
+        if (blueprint == null) {
+            source.sendFailure(Component.literal("Blueprint not found: " + blueprintName));
+            return 0;
+        }
+
+        ServerLevel level = source.getLevel();
+        NodeContext.Builder builder = new NodeContext.Builder(level)
+            .blueprintName(blueprintName)
+            .eventName(eventName)
+            .args(args);
+
+        if (source.getEntity() != null) {
+            builder.triggerEntity(source.getEntity())
+                   .triggerUuid(source.getEntity().getUUID().toString())
+                   .triggerName(source.getEntity().getName().getString())
+                   .triggerX(source.getPosition().x)
+                   .triggerY(source.getPosition().y)
+                   .triggerZ(source.getPosition().z);
+        } else {
+            builder.triggerX(source.getPosition().x)
+                   .triggerY(source.getPosition().y)
+                   .triggerZ(source.getPosition().z);
+        }
+
+        BlueprintEngine.execute(level, blueprint, "on_mgrun", builder);
+        source.sendSystemMessage(Component.literal("Triggered blueprint: " + blueprintName + " with event: " + eventName));
+        return 1;
     }
 
     private static int openEditor(CommandContext<CommandSourceStack> context) {

@@ -182,6 +182,14 @@ public class BlueprintScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        // Do not call super.renderBackground() to avoid the new Minecraft 1.21 blur effect
+        // Instead, we just do nothing or we could draw a very light dim if needed.
+        // For a full-screen editor, we typically want the background to be the game world or a solid color.
+        // Since we draw the grid in render(), we don't need to draw anything here.
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         BlueprintRenderer.drawGrid(guiGraphics, this.width, this.height, state.viewport);
 
