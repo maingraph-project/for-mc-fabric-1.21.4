@@ -104,7 +104,7 @@ public class BlueprintManager {
     }
 
     public static Path getGlobalBlueprintsDir() {
-        Path dir = java.nio.file.Paths.get("mgmc_blueprints");
+        Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mgmc_blueprints");
         if (!Files.exists(dir)) {
             try {
                 Files.createDirectories(dir);

@@ -11,9 +11,9 @@ import ltd.opens.mg.mc.client.gui.components.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 public class BlueprintScreen extends Screen {
     private final Screen parent;
@@ -185,9 +185,9 @@ public class BlueprintScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         BlueprintRenderer.drawGrid(guiGraphics, this.width, this.height, state.viewport);
 
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(state.viewport.panX, state.viewport.panY);
-        guiGraphics.pose().scale(state.viewport.zoom, state.viewport.zoom);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate((float)state.viewport.panX, (float)state.viewport.panY, 0.0f);
+        guiGraphics.pose().scale((float)state.viewport.zoom, (float)state.viewport.zoom, 1.0f);
 
         BlueprintRenderer.drawConnections(guiGraphics, state.connections, this.width, this.height, state.viewport);
 
@@ -211,7 +211,7 @@ public class BlueprintScreen extends Screen {
             BlueprintRenderer.drawBezier(guiGraphics, startPos[0], startPos[1], state.viewport.toWorldX(mouseX), state.viewport.toWorldY(mouseY), 0x88FFFFFF, state.viewport.zoom);
         }
 
-        guiGraphics.pose().popMatrix();
+        guiGraphics.pose().popPose();
 
         // Selection Box (Screen Space)
         BlueprintRenderer.drawSelectionBox(guiGraphics, state);
@@ -368,10 +368,11 @@ public class BlueprintScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
         state.buttonLongPressTarget = null;
         state.isMouseDown = false;
-        return eventHandler.mouseReleased(event, this) || super.mouseReleased(event);
+        return eventHandler.mouseReleased(event, this) || super.mouseReleased(mouseX, mouseY, button);
     }
 
 
@@ -382,25 +383,27 @@ public class BlueprintScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
-        return eventHandler.charTyped(event) || super.charTyped(event);
+    public boolean charTyped(char codePoint, int modifiers) {
+        CharacterEvent event = new CharacterEvent(codePoint, modifiers);
+        return eventHandler.charTyped(event) || super.charTyped(codePoint, modifiers);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        return eventHandler.keyPressed(event, this) || super.keyPressed(event);
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        return eventHandler.keyPressed(event, this) || super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
-        return eventHandler.keyReleased(event, this) || super.keyReleased(event);
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        return eventHandler.keyReleased(event, this) || super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
-        double mouseX = event.x();
-        double mouseY = event.y();
-
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        boolean isDouble = false; // standard mouseClicked doesn't provide double click info
         // Handle Notification Close
         if (state.notificationMessage != null && state.notificationTimer > 0) {
             int msgW = font.width(state.notificationMessage);
@@ -481,11 +484,12 @@ public class BlueprintScreen extends Screen {
             return true; // Clicked on top bar but not on buttons
         }
 
-        return eventHandler.mouseClicked(event, isDouble, font, this) || super.mouseClicked(event, isDouble);
+        return eventHandler.mouseClicked(event, isDouble, font, this) || super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        return eventHandler.mouseDragged(event, dragX, dragY) || super.mouseDragged(event, dragX, dragY);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        return eventHandler.mouseDragged(event, dragX, dragY) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 }

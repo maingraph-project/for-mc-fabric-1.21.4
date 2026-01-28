@@ -78,6 +78,26 @@ public class BlueprintEngine {
         executeWithReturn(level, root, eventType, contextBuilder);
     }
 
+    /**
+     * 触发一个蓝图事件。
+     * 负责从原始事件对象中提取数据并填充 Context，然后执行蓝图。
+     */
+    public static void triggerEvent(JsonObject root, String eventType, Object rawEvent, ltd.opens.mg.mc.core.blueprint.EventMetadata metadata) {
+        if (!(metadata.contextProvider().getLevel(rawEvent) instanceof Level level)) {
+            return;
+        }
+
+        NodeContext.Builder builder = new NodeContext.Builder(level);
+        try {
+            metadata.contextPopulator().accept(rawEvent, builder);
+        } catch (Exception e) {
+            MaingraphforMC.LOGGER.error("MGMC: Error populating context for node " + eventType, e);
+            return;
+        }
+
+        execute(level, root, eventType, builder);
+    }
+
     public static NodeContext executeWithReturn(Level level, JsonObject root, String eventType, NodeContext.Builder contextBuilder) {
         if (RECURSION_DEPTH.get() >= ltd.opens.mg.mc.Config.getMaxRecursionDepth()) {
             return null;

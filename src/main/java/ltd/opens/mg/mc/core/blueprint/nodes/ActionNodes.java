@@ -15,12 +15,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import ltd.opens.mg.mc.core.blueprint.data.XYZ;
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import net.minecraft.world.entity.LivingEntity;
 
@@ -36,7 +35,6 @@ import java.util.Optional;
  */
 public class ActionNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // print_chat (聊天输出)
         NodeHelper.setup("print_chat", "node.mgmc.print_chat.name")
@@ -154,7 +152,7 @@ public class ActionNodes {
 
                 try {
                     if (ctx.level instanceof ServerLevel serverLevel) {
-                        Identifier id = Identifier.parse(effectName);
+                        ResourceLocation id = ResourceLocation.parse(effectName);
                         Optional<ParticleType<?>> particleTypeOptional = BuiltInRegistries.PARTICLE_TYPE.getOptional(id);
                         if (particleTypeOptional.isPresent()) {
                             ParticleType<?> type = particleTypeOptional.get();
@@ -333,7 +331,7 @@ public class ActionNodes {
 
                 if (entity != null && effectName != null) {
                     try {
-                        Optional<Holder.Reference<MobEffect>> holder = BuiltInRegistries.MOB_EFFECT.get(Identifier.parse(effectName));
+                        Optional<Holder.Reference<MobEffect>> holder = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(effectName));
                         if (holder.isPresent()) {
                             entity.addEffect(new MobEffectInstance(holder.get(), duration, amplifier, false, showParticles));
                         }

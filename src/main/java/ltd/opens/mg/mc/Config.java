@@ -1,34 +1,56 @@
 package ltd.opens.mg.mc;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 
 // Config class for the mod.
 public class Config {
-    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final File CONFIG_FILE = new File(FabricLoader.getInstance().getConfigDir().toFile(), "mgmc.json");
 
-    private static final ModConfigSpec.ConfigValue<Integer> MAX_RECURSION_DEPTH_VAL = BUILDER
-            .comment("Max recursion depth to prevent server crash from infinite loops")
-            .define("max_recursion_depth", 10);
+    private static ConfigData data = new ConfigData();
 
-    private static final ModConfigSpec.ConfigValue<Integer> MAX_NODE_EXECUTIONS_VAL = BUILDER
-            .comment("Max node executions per blueprint run to prevent lag from large loops")
-            .define("max_node_executions", 5000);
+    public static class ConfigData {
+        public int max_recursion_depth = 10;
+        public int max_node_executions = 5000;
+        public boolean allow_server_run_command_node = true;
+    }
 
-    private static final ModConfigSpec.ConfigValue<Boolean> ALLOW_SERVER_RUN_COMMAND_NODE_VAL = BUILDER
-            .comment("Whether to allow saving blueprints containing 'Run Command as Server' nodes. Disabling this improves security.")
-            .define("allow_server_run_command_node", true);
+    public static void load() {
+        if (CONFIG_FILE.exists()) {
+            try (FileReader reader = new FileReader(CONFIG_FILE)) {
+                data = GSON.fromJson(reader, ConfigData.class);
+            } catch (IOException e) {
+                ltd.opens.mg.mc.MaingraphforMC.LOGGER.error("Failed to load config", e);
+            }
+        } else {
+            save();
+        }
+    }
 
-    static final ModConfigSpec SPEC = BUILDER.build();
+    public static void save() {
+        try (FileWriter writer = new FileWriter(CONFIG_FILE)) {
+            GSON.toJson(data, writer);
+        } catch (IOException e) {
+            ltd.opens.mg.mc.MaingraphforMC.LOGGER.error("Failed to save config", e);
+        }
+    }
 
     public static int getMaxRecursionDepth() {
-        return MAX_RECURSION_DEPTH_VAL.get();
+        return data.max_recursion_depth;
     }
 
     public static int getMaxNodeExecutions() {
-        return MAX_NODE_EXECUTIONS_VAL.get();
+        return data.max_node_executions;
     }
 
     public static boolean isServerRunCommandNodeAllowed() {
-        return ALLOW_SERVER_RUN_COMMAND_NODE_VAL.get();
+        return data.allow_server_run_command_node;
     }
 }

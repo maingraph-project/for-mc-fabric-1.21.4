@@ -5,9 +5,9 @@ import ltd.opens.mg.mc.client.gui.blueprint.BlueprintState;
 
 import ltd.opens.mg.mc.client.gui.components.*;
 import ltd.opens.mg.mc.client.gui.components.GuiContextMenu;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 import ltd.opens.mg.mc.core.blueprint.NodeDefinition;
 import net.minecraft.network.chat.Component;
 
@@ -22,9 +22,6 @@ public class BlueprintMenuHandler {
     }
 
     public boolean mouseClicked(MouseButtonEvent event, int screenWidth, int screenHeight) {
-        double mouseX = event.x();
-        double mouseY = event.y();
-
         if (state.contextMenu.isVisible()) {
             if (state.contextMenu.mouseClicked(event.x(), event.y(), event.buttonInfo().button())) {
                 return true;
@@ -40,7 +37,7 @@ public class BlueprintMenuHandler {
                 return true;
             }
 
-            if (!state.menu.isClickInsideNodeMenu(mouseX, mouseY, state.menuX, state.menuY, screenWidth, screenHeight)) {
+            if (!state.menu.isClickInsideNodeMenu(event.x(), event.y(), state.menuX, state.menuY, screenWidth, screenHeight)) {
                 state.showNodeMenu = false;
                 state.menu.reset();
                 state.pendingConnectionSourceNode = null;

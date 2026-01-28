@@ -13,7 +13,6 @@ import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
 import ltd.opens.mg.mc.MaingraphforMC;
 import ltd.opens.mg.mc.core.blueprint.engine.BlueprintEngine;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.bus.api.SubscribeEvent;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -22,7 +21,6 @@ import java.util.ArrayList;
  */
 public class ControlFlowNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // 分支节点 (Branch)
         NodeHelper.setup("branch", "node.mgmc.branch.name")

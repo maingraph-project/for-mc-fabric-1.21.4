@@ -122,17 +122,17 @@ public class BlueprintRenderer {
         if (len < 0.5f) return;
 
         // Use PoseStack for efficient rotated rectangle drawing
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(x1, y1);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(x1, y1, 0.0f);
         
         float angle = (float) Math.atan2(dy, dx);
-        guiGraphics.pose().rotate(angle);
+        guiGraphics.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
         
         // Draw the line as a thin rectangle
         // Thickness is 2.0f
         guiGraphics.fill(0, -1, (int)len, 1, color);
         
-        guiGraphics.pose().popMatrix();
+        guiGraphics.pose().popPose();
     }
 
     public static void drawSelectionBox(GuiGraphics guiGraphics, BlueprintState state) {

@@ -6,9 +6,9 @@ import ltd.opens.mg.mc.client.gui.blueprint.manager.*;
 import ltd.opens.mg.mc.core.blueprint.NodeDefinition;
 import java.util.List;
 
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 
 public class BlueprintMenuInputHandler {
 
@@ -40,7 +40,7 @@ public class BlueprintMenuInputHandler {
     public static boolean handleKeyPressed(BlueprintMenu menu, KeyEvent event) {
         if (menu.getSearchEditBox() != null) {
             String oldQuery = menu.getSearchQuery();
-            if (menu.getSearchEditBox().keyPressed(event)) {
+            if (menu.getSearchEditBox().keyPressed(event.key(), event.scanCode(), event.modifiers())) {
                 if (!oldQuery.equals(menu.getSearchQuery())) {
                     menu.updateSearch();
                     menu.setScrollAmount(0);
@@ -75,7 +75,7 @@ public class BlueprintMenuInputHandler {
     public static boolean handleCharTyped(BlueprintMenu menu, CharacterEvent event) {
         if (menu.getSearchEditBox() != null) {
             String oldQuery = menu.getSearchQuery();
-            if (menu.getSearchEditBox().charTyped(event)) {
+            if (menu.getSearchEditBox().charTyped(event.codePoint(), event.modifiers())) {
                 if (!oldQuery.equals(menu.getSearchQuery())) {
                     menu.updateSearch();
                     menu.setScrollAmount(0);
@@ -95,7 +95,7 @@ public class BlueprintMenuInputHandler {
 
         // Forward click to EditBox
         if (menu.getSearchEditBox() != null) {
-            if (menu.getSearchEditBox().mouseClicked(event, false)) {
+            if (menu.getSearchEditBox().mouseClicked(event.x(), event.y(), event.buttonInfo().button())) {
                 return null;
             }
         }
@@ -170,7 +170,7 @@ public class BlueprintMenuInputHandler {
                 for (int i = 0; i < catNodes.size(); i++) {
                     int itemY = subY + 3 + i * 18 - (int)menu.getSubScrollAmount();
                     if (itemY + 18 < subY || itemY > subY + subHeight) continue;
-                    if (mouseX >= subX && mouseX <= subX + menu.getSubMenuWidth() && mouseY >= itemY && mouseY <= itemY + 18) return catNodes.get(i);
+                                        if (mouseX >= subX && mouseX <= subX + menu.getSubMenuWidth() && mouseY >= itemY && mouseY <= itemY + 18) return catNodes.get(i);
                 }
             }
         }

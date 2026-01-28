@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -57,7 +57,7 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
 
     public void updateListFromServer(List<String> blueprints) {
         if (allBlueprintsList != null) {
-            allBlueprintsList.clearEntries();
+            allBlueprintsList.clear();
             for (String bp : blueprints) {
                 allBlueprintsList.add(new BlueprintEntry(bp));
             }
@@ -72,7 +72,7 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
         super.containerTick();
         if (this.boundBlueprintsList != null) {
             ItemStack stack = this.menu.getTargetItem();
-            List<String> scripts = stack.isEmpty() ? null : stack.get(MGMCRegistries.BLUEPRINT_SCRIPTS.get());
+            List<String> scripts = stack.isEmpty() ? null : stack.get(MGMCRegistries.BLUEPRINT_SCRIPTS);
             
             boolean changed = false;
             if (stack.isEmpty() != lastStack.isEmpty()) {
@@ -86,7 +86,7 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
                 if (scripts != null) {
                     this.boundBlueprintsList.updateList(scripts);
                 } else {
-                    this.boundBlueprintsList.clearEntries();
+                    this.boundBlueprintsList.clear();
                 }
                 lastStack = stack.copy();
                 lastScripts = scripts == null ? null : List.copyOf(scripts);
@@ -163,6 +163,7 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
     }
 
     private class BlueprintList extends ObjectSelectionList<BlueprintEntry> {
+        public void clear() { clearEntries(); }
         public BlueprintList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
             super(minecraft, width, height, y, itemHeight);
         }
@@ -182,26 +183,22 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
         }
 
         @Override
-        public void renderContent(GuiGraphics guiGraphics, int index, int top, boolean isHovered, float partialTick) {
-            int x = this.getX();
-            int y = this.getY();
-            if (y <= 0) y = top;
-            int width = this.getWidth();
-            int height = this.getHeight();
-
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isHovered, float partialTick) {
             if (this == allBlueprintsList.getSelected()) {
-                guiGraphics.fill(x, y, x + width, y + height, 0xFFFFFFFF); // 选中白色背景
-                guiGraphics.drawString(minecraft.font, displayName, x + 4, y + 5, 0xFF404040, false); // 选中时深色文字
+                guiGraphics.fill(left, top, left + width, top + height, 0xFFFFFFFF); // 选中白色背景
+                guiGraphics.drawString(minecraft.font, displayName, left + 4, top + 5, 0xFF404040, false); // 选中时深色文字
             } else {
                 if (isHovered) {
-                    guiGraphics.fill(x, y, x + width, y + height, 0x44FFFFFF); // 悬停半透明
+                    guiGraphics.fill(left, top, left + width, top + height, 0x44FFFFFF); // 悬停半透明
                 }
-                guiGraphics.drawString(minecraft.font, displayName, x + 4, y + 5, 0xFFFFFFFF, false); // 普通白色文字
+                guiGraphics.drawString(minecraft.font, displayName, left + 4, top + 5, 0xFFFFFFFF, false); // 普通白色文字
             }
         }
 
         @Override
-        public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        boolean isDouble = false; // standard mouseClicked doesn't provide double click info
             allBlueprintsList.setSelected(this);
             return true;
         }
@@ -211,12 +208,13 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
     }
 
     private class BoundBlueprintList extends ObjectSelectionList<BoundEntry> {
+        public void clear() { clearEntries(); }
         public BoundBlueprintList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
             super(minecraft, width, height, y, itemHeight);
         }
         public void updateList(List<String> blueprints) {
             String selected = this.getSelected() != null ? this.getSelected().path : null;
-            this.clearEntries();
+            this.clear();
             for (String bp : blueprints) {
                 BoundEntry entry = new BoundEntry(bp);
                 this.addEntry(entry);
@@ -232,30 +230,26 @@ public class BlueprintWorkbenchScreen extends AbstractContainerScreen<BlueprintW
         public BoundEntry(String path) { this.path = path; }
 
         @Override
-        public void renderContent(GuiGraphics guiGraphics, int index, int top, boolean isHovered, float partialTick) {
-            int x = this.getX();
-            int y = this.getY();
-            if (y <= 0) y = top;
-            int width = this.getWidth();
-            int height = this.getHeight();
-
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isHovered, float partialTick) {
             if (isHovered) {
-                guiGraphics.fill(x, y, x + width, y + height, 0x44FFFFFF);
+                guiGraphics.fill(left, top, left + width, top + height, 0x44FFFFFF);
             }
 
             String name = path;
             if (name.endsWith(".json")) name = name.substring(0, name.length() - 5);
-            guiGraphics.drawString(minecraft.font, name, x + 4, y + 5, 0xFFFFFFFF, false);
+            guiGraphics.drawString(minecraft.font, name, left + 4, top + 5, 0xFFFFFFFF, false);
             
             if (isHovered) {
-                guiGraphics.drawString(minecraft.font, "✕", x + width - 12, y + 5, 0xFFFF5555, false);
+                guiGraphics.drawString(minecraft.font, "✕", left + width - 12, top + 5, 0xFFFF5555, false);
             }
         }
 
         @Override
-        public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        boolean isDouble = false; // standard mouseClicked doesn't provide double click info
             // 如果点击的是右侧的 X 按钮 (大致范围)
-            if (event.x() > this.getX() + this.getWidth() - 15) {
+            if (event.x() > BlueprintWorkbenchScreen.this.boundBlueprintsList.getRowLeft() + BlueprintWorkbenchScreen.this.boundBlueprintsList.getRowWidth() - 15) {
                 NetworkService.getInstance().sendWorkbenchAction(WorkbenchActionPayload.Action.UNBIND, path);
                 return true;
             }

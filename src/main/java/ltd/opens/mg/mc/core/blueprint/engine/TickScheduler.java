@@ -2,18 +2,19 @@ package ltd.opens.mg.mc.core.blueprint.engine;
 
 import com.google.gson.JsonObject;
 import ltd.opens.mg.mc.MaingraphforMC;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-@EventBusSubscriber(modid = MaingraphforMC.MODID)
 public class TickScheduler {
 
     private static final List<SuspendedTask> TASKS = new ArrayList<>();
+
+    public static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> onServerTick());
+    }
 
     public static void schedule(NodeContext context, JsonObject node, String pinId, int ticks) {
         synchronized (TASKS) {
@@ -24,8 +25,7 @@ public class TickScheduler {
         }
     }
 
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTick() {
         List<SuspendedTask> toFire = new ArrayList<>();
         
         synchronized (TASKS) {

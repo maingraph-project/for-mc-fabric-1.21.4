@@ -8,7 +8,6 @@ import ltd.opens.mg.mc.core.blueprint.NodePorts;
 import ltd.opens.mg.mc.core.blueprint.NodeThemes;
 import ltd.opens.mg.mc.core.blueprint.data.XYZ;
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Arrays;
 
@@ -17,7 +16,6 @@ import java.util.Arrays;
  */
 public class ConversionNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // 获取所有 PortType 名称作为转换选项，排除 EXEC 和 ANY
         String[] typeOptions = Arrays.stream(NodeDefinition.PortType.values())

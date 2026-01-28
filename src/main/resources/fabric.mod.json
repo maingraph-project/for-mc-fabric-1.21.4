@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "mgmc",
+  "version": "${version}",
+  "name": "Maingraph for MC",
+  "description": "Maingraph for MC mod is a visual blueprint engine designed for Minecraft.",
+  "authors": [
+    "Aixiaoji"
+  ],
+  "contact": {},
+  "license": "MIT License",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ltd.opens.mg.mc.MaingraphforMC"
+    ],
+    "client": [
+      "ltd.opens.mg.mc.MaingraphforMCClient"
+    ]
+  },
+  "mixins": [
+    "mgmc.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": ">=0.119.4"
+  }
+}

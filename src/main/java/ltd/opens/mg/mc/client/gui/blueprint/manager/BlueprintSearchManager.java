@@ -1,10 +1,10 @@
 package ltd.opens.mg.mc.client.gui.blueprint.manager;
 
 
+import net.fabricmc.loader.api.FabricLoader;
 import ltd.opens.mg.mc.core.blueprint.NodeDefinition;
 import ltd.opens.mg.mc.core.blueprint.NodeRegistry;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.ModList;
 
 import java.util.*;
 
@@ -14,7 +14,7 @@ public class BlueprintSearchManager {
 
     private static boolean isJechLoaded() {
         if (!jechChecked) {
-            jechLoaded = ModList.get() != null && ModList.get().isLoaded("jecharacters");
+            jechLoaded = FabricLoader.getInstance().isModLoaded("jecharacters");
             jechChecked = true;
         }
         return jechLoaded;

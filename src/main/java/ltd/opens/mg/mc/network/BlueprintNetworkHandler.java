@@ -11,8 +11,8 @@ import ltd.opens.mg.mc.network.payloads.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -23,8 +23,8 @@ public class BlueprintNetworkHandler {
 
     public static class Server {
         private static boolean hasPermission(ServerPlayer player) {
-            if (player.level().getServer() == null) return false;
-            return player.level().getServer().getProfilePermissions(new NameAndId(player.getUUID(), player.getGameProfile().name())).level().id() >= 2;
+            if (player.getServer() == null) return false;
+            return player.getServer().getProfilePermissions(player.getGameProfile()) >= 2;
         }
 
         private static java.util.List<String> getBlueprintNames(ServerLevel level, boolean force) {
@@ -58,38 +58,37 @@ public class BlueprintNetworkHandler {
             return result;
         }
 
-        public static void handleRequestList(final RequestBlueprintListPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) {
-                        return;
-                    }
-                    context.reply(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
-                }
-            });
-        }
-
-        public static void handleRequestData(final RequestBlueprintDataPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) {
-                        return;
-                    }
-                    var manager = MaingraphforMC.getServerManager();
-                    if (manager == null) return;
-                    JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
-                    if (bp != null) {
-                        long version = manager.getBlueprintVersion((ServerLevel) player.level(), payload.name());
-                        context.reply(new ResponseBlueprintDataPayload(payload.name(), bp.toString(), version));
-                    }
-                }
-            });
-        }
-
-        public static void handleSave(final SaveBlueprintPayload payload, final IPayloadContext context) {
-            if (context.player() instanceof ServerPlayer player) {
+        public static void handleRequestList(final RequestBlueprintListPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
                 if (!hasPermission(player)) {
-                    context.reply(new SaveResultPayload(false, "You do not have permission to save blueprints.", 0));
+                    return;
+                }
+                context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+            });
+        }
+
+        public static void handleRequestData(final RequestBlueprintDataPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) {
+                    return;
+                }
+                var manager = MaingraphforMC.getServerManager();
+                if (manager == null) return;
+                JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
+                if (bp != null) {
+                    long version = manager.getBlueprintVersion((ServerLevel) player.level(), payload.name());
+                    context.responseSender().sendPacket(new ResponseBlueprintDataPayload(payload.name(), bp.toString(), version));
+                }
+            });
+        }
+
+        public static void handleSave(final SaveBlueprintPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) {
+                    context.responseSender().sendPacket(new SaveResultPayload(false, "You do not have permission to save blueprints.", 0));
                     return;
                 }
                 var manager = MaingraphforMC.getServerManager();
@@ -100,81 +99,82 @@ public class BlueprintNetworkHandler {
                         payload.data(),
                         payload.expectedVersion()
                 ).thenAccept(result -> {
-                    context.reply(new SaveResultPayload(result.success(), result.message(), result.newVersion()));
+                    context.responseSender().sendPacket(new SaveResultPayload(result.success(), result.message(), result.newVersion()));
                 });
-            }
+            });
         }
 
-        public static void handleDelete(final DeleteBlueprintPayload payload, final IPayloadContext context) {
-            if (context.player() instanceof ServerPlayer player) {
+        public static void handleDelete(final DeleteBlueprintPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 manager.deleteBlueprintAsync((ServerLevel) player.level(), payload.name()).thenAccept(success -> {
                     if (success) {
-                        context.reply(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
                     }
                 });
-            }
+            });
         }
 
-        public static void handleRename(final RenameBlueprintPayload payload, final IPayloadContext context) {
-            if (context.player() instanceof ServerPlayer player) {
+        public static void handleRename(final RenameBlueprintPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 manager.renameBlueprintAsync((ServerLevel) player.level(), payload.oldName(), payload.newName()).thenAccept(success -> {
                     if (success) {
-                        context.reply(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
                     }
                 });
-            }
+            });
         }
 
-        public static void handleDuplicate(final DuplicateBlueprintPayload payload, final IPayloadContext context) {
-            if (context.player() instanceof ServerPlayer player) {
+        public static void handleDuplicate(final DuplicateBlueprintPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 manager.duplicateBlueprintAsync((ServerLevel) player.level(), payload.sourceName(), payload.targetName()).thenAccept(success -> {
                     if (success) {
-                        context.reply(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
                     }
                 });
-            }
-        }
-
-        public static void handleRequestMappings(final RequestMappingsPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) return;
-                    var manager = MaingraphforMC.getServerManager();
-                    if (manager == null) return;
-                    context.reply(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
-                }
             });
         }
 
-        public static void handleSaveMappings(final SaveMappingsPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) return;
-                    var manager = MaingraphforMC.getServerManager();
-                    if (manager == null) return;
-                    manager.getRouter().updateAllMappings((ServerLevel) player.level(), payload.mappings());
-                    // 广播更新？目前先简单回复
-                    context.reply(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
-                }
+        public static void handleRequestMappings(final RequestMappingsPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) return;
+                var manager = MaingraphforMC.getServerManager();
+                if (manager == null) return;
+                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
             });
         }
 
-        public static void handleWorkbenchAction(final WorkbenchActionPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof ltd.opens.mg.mc.core.blueprint.inventory.BlueprintWorkbenchMenu menu) {
+        public static void handleSaveMappings(final SaveMappingsPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) return;
+                var manager = MaingraphforMC.getServerManager();
+                if (manager == null) return;
+                manager.getRouter().updateAllMappings((ServerLevel) player.level(), payload.mappings());
+                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
+            });
+        }
+
+        public static void handleWorkbenchAction(final WorkbenchActionPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (player.containerMenu instanceof ltd.opens.mg.mc.core.blueprint.inventory.BlueprintWorkbenchMenu menu) {
                     net.minecraft.world.item.ItemStack stack = menu.getTargetItem();
                     if (stack.isEmpty()) return;
 
-                    java.util.List<String> scripts = new java.util.ArrayList<>(stack.getOrDefault(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS.get(), java.util.Collections.emptyList()));
+                    java.util.List<String> scripts = new java.util.ArrayList<>(stack.getOrDefault(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS, java.util.Collections.emptyList()));
                     
                     if (payload.action() == WorkbenchActionPayload.Action.BIND) {
                         if (!scripts.contains(payload.blueprintPath())) {
@@ -185,9 +185,9 @@ public class BlueprintNetworkHandler {
                     }
 
                     if (scripts.isEmpty()) {
-                        stack.remove(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS.get());
+                        stack.remove(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS);
                     } else {
-                        stack.set(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS.get(), scripts);
+                        stack.set(ltd.opens.mg.mc.core.registry.MGMCRegistries.BLUEPRINT_SCRIPTS, scripts);
                     }
                     
                     menu.slotsChanged(null); // 通知槽位刷新
@@ -195,62 +195,57 @@ public class BlueprintNetworkHandler {
             });
         }
 
-        public static void handleRequestExport(final RequestExportPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) return;
-                    var manager = MaingraphforMC.getServerManager();
-                    if (manager == null) return;
-                    
-                    JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
-                    if (bp != null) {
-                        java.util.Map<String, java.util.Set<String>> relatedMappings = new java.util.HashMap<>();
-                        var router = manager.getRouter();
-                        router.getRoutingTable().forEach((id, blueprints) -> {
-                            if (blueprints.contains(payload.name())) {
-                                relatedMappings.put(id, java.util.Collections.singleton(payload.name()));
-                            }
-                        });
-                        context.reply(new ResponseExportPayload(payload.name(), bp.toString(), relatedMappings));
-                    }
+        public static void handleRequestExport(final RequestExportPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) return;
+                var manager = MaingraphforMC.getServerManager();
+                if (manager == null) return;
+                
+                JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
+                if (bp != null) {
+                    java.util.Map<String, java.util.Set<String>> relatedMappings = new java.util.HashMap<>();
+                    var router = manager.getRouter();
+                    router.getRoutingTable().forEach((id, blueprints) -> {
+                        if (blueprints.contains(payload.name())) {
+                            relatedMappings.put(id, java.util.Collections.singleton(payload.name()));
+                        }
+                    });
+                    context.responseSender().sendPacket(new ResponseExportPayload(payload.name(), bp.toString(), relatedMappings));
                 }
             });
         }
 
-        public static void handleImport(final ImportBlueprintPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                if (context.player() instanceof ServerPlayer player) {
-                    if (!hasPermission(player)) return;
-                    var manager = MaingraphforMC.getServerManager();
-                    if (manager == null) return;
-                    
-                    // 1. 保存蓝图逻辑
-                    manager.saveBlueprintAsync((ServerLevel) player.level(), payload.name(), payload.data(), -1).thenAccept(result -> {
-                        if (result.success()) {
-                            // 2. 合并映射
-                            var router = manager.getRouter();
-                            java.util.Map<String, java.util.Set<String>> currentMappings = new java.util.HashMap<>(router.getFullRoutingTable((ServerLevel) player.level()));
-                            
-                            payload.mappings().forEach((id, blueprints) -> {
-                                java.util.Set<String> set = currentMappings.computeIfAbsent(id, k -> new java.util.HashSet<>());
-                                set.addAll(blueprints);
-                            });
-                            
-                            router.updateAllMappings((ServerLevel) player.level(), currentMappings);
-                            
-                            // 3. 通知列表刷新
-                            context.reply(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
-                            context.reply(new ResponseMappingsPayload(router.getFullRoutingTable((ServerLevel) player.level())));
-                        }
-                    });
-                }
+        public static void handleImport(final ImportBlueprintPayload payload, final ServerPlayNetworking.Context context) {
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                if (!hasPermission(player)) return;
+                var manager = MaingraphforMC.getServerManager();
+                if (manager == null) return;
+                
+                manager.saveBlueprintAsync((ServerLevel) player.level(), payload.name(), payload.data(), -1).thenAccept(result -> {
+                    if (result.success()) {
+                        var router = manager.getRouter();
+                        java.util.Map<String, java.util.Set<String>> currentMappings = new java.util.HashMap<>(router.getFullRoutingTable((ServerLevel) player.level()));
+                        
+                        payload.mappings().forEach((id, blueprints) -> {
+                            java.util.Set<String> set = currentMappings.computeIfAbsent(id, k -> new java.util.HashSet<>());
+                            set.addAll(blueprints);
+                        });
+                        
+                        router.updateAllMappings((ServerLevel) player.level(), currentMappings);
+                        
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseMappingsPayload(router.getFullRoutingTable((ServerLevel) player.level())));
+                    }
+                });
             });
         }
     }
 
     public static class Client {
-        public static void handleResponseList(final ResponseBlueprintListPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
+        public static void handleResponseList(final ResponseBlueprintListPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 if (Minecraft.getInstance().screen instanceof BlueprintSelectionScreen selectionScreen) {
                     selectionScreen.updateListFromServer(payload.blueprints());
                 } else if (Minecraft.getInstance().screen instanceof BlueprintSelectionForMappingScreen mappingSelectionScreen) {
@@ -261,25 +256,24 @@ public class BlueprintNetworkHandler {
             });
         }
 
-        public static void handleResponseData(final ResponseBlueprintDataPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
+        public static void handleResponseData(final ResponseBlueprintDataPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 if (Minecraft.getInstance().screen instanceof BlueprintScreen screen) {
                     screen.loadFromNetwork(payload.data(), payload.version());
                 }
             });
         }
 
-        public static void handleSaveResult(final SaveResultPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
+        public static void handleSaveResult(final SaveResultPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 if (Minecraft.getInstance().screen instanceof BlueprintScreen screen) {
                     screen.onSaveResult(payload.success(), payload.message(), payload.newVersion());
                 }
             });
         }
 
-        public static void handleResponseMappings(final ResponseMappingsPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
-                // 更新客户端内存中的路由表
+        public static void handleResponseMappings(final ResponseMappingsPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 var router = MaingraphforMC.getClientRouter();
                 if (router != null) {
                     router.clientUpdateMappings(payload.mappings());
@@ -291,20 +285,26 @@ public class BlueprintNetworkHandler {
             });
         }
 
-        public static void handleResponseExport(final ResponseExportPayload payload, final IPayloadContext context) {
-            context.enqueueWork(() -> {
+        public static void handleResponseExport(final ResponseExportPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 if (Minecraft.getInstance().screen instanceof BlueprintSelectionScreen screen) {
                     screen.handleExportResponse(payload.name(), payload.data(), payload.relatedMappings());
                 }
             });
         }
 
-        public static void handleRuntimeError(RuntimeErrorReportPayload payload, IPayloadContext context) {
-            context.enqueueWork(() -> {
+        public static void handleRuntimeError(RuntimeErrorReportPayload payload, ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
                 if (mc.screen instanceof ltd.opens.mg.mc.client.gui.screens.BlueprintScreen blueprintScreen) {
                     blueprintScreen.onRuntimeError(payload.blueprintName(), payload.nodeId(), payload.message());
                 }
+            });
+        }
+
+        public static void handleOpenEditor(final OpenEditorPayload payload, final ClientPlayNetworking.Context context) {
+            context.client().execute(() -> {
+                Minecraft.getInstance().setScreen(new BlueprintSelectionScreen());
             });
         }
     }

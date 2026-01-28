@@ -8,7 +8,6 @@ import ltd.opens.mg.mc.core.blueprint.engine.TypeConverter;
 import ltd.opens.mg.mc.core.blueprint.NodePorts;
 import ltd.opens.mg.mc.core.blueprint.NodeThemes;
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Random;
 
@@ -18,7 +17,6 @@ import java.util.Random;
 public class MathNodes {
     private static final Random RANDOM = new Random();
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // --- 基础数学运算 ---
         NodeHelper.setup("add_float", "node.mgmc.add_float.name")

@@ -4,7 +4,7 @@ import ltd.opens.mg.mc.core.blueprint.routing.BlueprintRouter;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -38,7 +38,7 @@ public class IdMetadataHelper {
             return new IdInfo(id, Component.translatable("gui.mgmc.mapping.id.players"), new ItemStack(Items.PLAYER_HEAD), true);
         }
 
-        Identifier rl = Identifier.tryParse(id);
+        ResourceLocation rl = ResourceLocation.tryParse(id);
         if (rl != null) {
             // 尝试作为物品
             Optional<Holder.Reference<net.minecraft.world.item.Item>> itemRef = BuiltInRegistries.ITEM.get(rl);

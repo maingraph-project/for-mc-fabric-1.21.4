@@ -12,18 +12,8 @@ public class BlueprintWorkbenchMenu extends AbstractContainerMenu {
     private final Player player;
 
     public BlueprintWorkbenchMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, (Container) null);
-    }
-
-    public BlueprintWorkbenchMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, (Container) null);
-    }
-
-    public BlueprintWorkbenchMenu(int containerId, Inventory playerInventory, Container container) {
-        super(MGMCRegistries.BLUEPRINT_WORKBENCH_MENU.get(), containerId);
+        super(MGMCRegistries.BLUEPRINT_WORKBENCH_MENU, containerId);
         this.player = playerInventory.player;
-        
-        // 不再添加任何 Slot，直接读取手持物品
     }
 
     @Override

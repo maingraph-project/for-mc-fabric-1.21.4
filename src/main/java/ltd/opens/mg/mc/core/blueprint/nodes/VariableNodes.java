@@ -13,14 +13,12 @@ import ltd.opens.mg.mc.core.blueprint.engine.NodeLogicRegistry;
 import ltd.opens.mg.mc.core.blueprint.engine.TypeConverter;
 
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 /**
  * 变量与常量类节点注册
  */
 public class VariableNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // --- 常量节点 ---
         NodeHelper.setup("float", "node.mgmc.float.name")

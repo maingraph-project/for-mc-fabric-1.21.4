@@ -11,9 +11,9 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -28,16 +28,7 @@ public class NodeHelper {
     public static NodeHelper setup(String id, String nameKey) {
         String finalId = id;
         if (!id.contains(":")) {
-            String namespace = "mgmc";
-            try {
-                String activeNamespace = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
-                if (activeNamespace != null && !activeNamespace.isEmpty()) {
-                    namespace = activeNamespace;
-                }
-            } catch (Throwable ignored) {
-                // 忽略非 Mod 加载环境下的异常
-            }
-            finalId = namespace + ":" + id;
+            finalId = "mgmc" + ":" + id;
         }
         return new NodeHelper(finalId, nameKey);
     }
@@ -182,11 +173,11 @@ public class NodeHelper {
      * 以便 EventDispatcher 能够自动发现并分发事件。
      *
      * @param eventClass Minecraft 事件类
-     * @param contextPopulator 填充 NodeContext 的逻辑
-     * @param routingIdExtractor 提取路由 ID 的逻辑（如 blockId, itemId 等）
-     * @param valueHandler 节点数据提取逻辑
+     * @param contextPopulator 填充 NodeContext 的 logic
+     * @param routingIdExtractor 提取路由 ID 的 logic（如 blockId, itemId 等）
+     * @param valueHandler 节点数据提取 logic
      */
-    public <T extends net.neoforged.bus.api.Event> void registerEvent(
+    public <T> void registerEvent(
             Class<T> eventClass,
             java.util.function.BiConsumer<T, ltd.opens.mg.mc.core.blueprint.engine.NodeContext.Builder> contextPopulator,
             java.util.function.Function<T, String> routingIdExtractor,
@@ -199,7 +190,7 @@ public class NodeHelper {
      * 注册一个带有自定义 ContextProvider 的 Minecraft 事件节点。
      */
     @SuppressWarnings("unchecked")
-    public <T extends net.neoforged.bus.api.Event> void registerEvent(
+    public <T> void registerEvent(
             Class<T> eventClass,
             EventContextProvider<T> provider,
             java.util.function.BiConsumer<T, ltd.opens.mg.mc.core.blueprint.engine.NodeContext.Builder> contextPopulator,
@@ -210,7 +201,7 @@ public class NodeHelper {
             eventClass,
             (event, builder) -> contextPopulator.accept((T) event, builder),
             event -> routingIdExtractor.apply((T) event),
-            (EventContextProvider<net.neoforged.bus.api.Event>) provider
+            (EventContextProvider<Object>) provider
         );
 
         builder.addProperty("event_metadata", metadata);
@@ -220,7 +211,7 @@ public class NodeHelper {
     /**
      * 注册一个不需要路由 ID 的 Minecraft 事件节点（如玩家加入世界）。
      */
-    public <T extends net.neoforged.bus.api.Event> void registerEvent(
+    public <T> void registerEvent(
             Class<T> eventClass,
             java.util.function.BiConsumer<T, ltd.opens.mg.mc.core.blueprint.engine.NodeContext.Builder> contextPopulator,
             SimpleValueHandler valueHandler) {

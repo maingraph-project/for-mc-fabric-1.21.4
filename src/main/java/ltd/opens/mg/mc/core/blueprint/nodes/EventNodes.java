@@ -4,22 +4,14 @@ import ltd.opens.mg.mc.core.blueprint.NodeDefinition;
 import ltd.opens.mg.mc.core.blueprint.NodeHelper;
 import ltd.opens.mg.mc.core.blueprint.NodePorts;
 import ltd.opens.mg.mc.core.blueprint.NodeThemes;
+import ltd.opens.mg.mc.core.blueprint.data.XYZ;
 import ltd.opens.mg.mc.core.blueprint.engine.NodeContext;
 import ltd.opens.mg.mc.core.blueprint.engine.NodeLogicRegistry;
 import com.google.gson.JsonObject;
 import ltd.opens.mg.mc.core.blueprint.routing.BlueprintRouter;
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
+import ltd.opens.mg.mc.core.blueprint.events.fabric.MGMCFabricEvents;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import ltd.opens.mg.mc.core.blueprint.data.XYZ;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,10 +23,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class EventNodes {
 
     private static final Map<UUID, XYZ> lastPlayerPositions = new ConcurrentHashMap<>();
-    private static final Map<PlayerTickEvent.Post, XYZ> eventOldPosCache = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<MGMCFabricEvents.PlayerTick, XYZ> eventOldPosCache = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static XYZ getOldPos(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
+    private static XYZ getOldPos(MGMCFabricEvents.PlayerTick event) {
+        Player player = event.player();
         return eventOldPosCache.computeIfAbsent(event, e -> {
             XYZ old = lastPlayerPositions.get(player.getUUID());
             if (old == null) {
@@ -45,7 +37,6 @@ public class EventNodes {
         });
     }
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // --- 世界事件 ---
         NodeHelper.setup("on_mgrun", "node.mgmc.on_mgrun.name")
@@ -76,13 +67,13 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.BLOCK_ID, "node.mgmc.port.block_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(BlockEvent.BreakEvent.class, (e, b) -> {
-                b.triggerUuid(e.getPlayer().getUUID().toString())
-                 .triggerName(e.getPlayer().getName().getString())
-                 .triggerEntity(e.getPlayer())
-                 .triggerX(e.getPos().getX()).triggerY(e.getPos().getY()).triggerZ(e.getPos().getZ())
-                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getState().getBlock()).toString());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getState().getBlock()).toString(),
+            .registerEvent(MGMCFabricEvents.BreakBlock.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerX(e.pos().getX()).triggerY(e.pos().getY()).triggerZ(e.pos().getZ())
+                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.BLOCK_ID -> ctx.triggerBlockId;
@@ -98,15 +89,15 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.BLOCK_ID, "node.mgmc.port.block_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(BlockEvent.EntityPlaceEvent.class, (e, b) -> {
-                if (e.getEntity() instanceof Player p) {
+            .registerEvent(MGMCFabricEvents.PlaceBlock.class, (e, b) -> {
+                if (e.entity() instanceof Player p) {
                     b.triggerUuid(p.getUUID().toString())
                      .triggerName(p.getName().getString())
                      .triggerEntity(p)
-                     .triggerX(e.getPos().getX()).triggerY(e.getPos().getY()).triggerZ(e.getPos().getZ())
-                     .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getState().getBlock()).toString());
+                     .triggerX(e.pos().getX()).triggerY(e.pos().getY()).triggerZ(e.pos().getZ())
+                     .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString());
                 }
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getState().getBlock()).toString(),
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.BLOCK_ID -> ctx.triggerBlockId;
@@ -122,13 +113,13 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.BLOCK_ID, "node.mgmc.port.block_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(PlayerInteractEvent.RightClickBlock.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerX(e.getPos().getX()).triggerY(e.getPos().getY()).triggerZ(e.getPos().getZ())
-                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(e.getPos()).getBlock()).toString());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(e.getPos()).getBlock()).toString(),
+            .registerEvent(MGMCFabricEvents.InteractBlock.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerX(e.pos().getX()).triggerY(e.pos().getY()).triggerZ(e.pos().getZ())
+                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.state().getBlock()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.BLOCK_ID -> ctx.triggerBlockId;
@@ -143,10 +134,10 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.NAME, "node.mgmc.port.name", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
-            .registerEvent(PlayerEvent.PlayerLoggedInEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity());
+            .registerEvent(MGMCFabricEvents.PlayerJoin.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player());
             }, e -> BlueprintRouter.PLAYERS_ID,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -162,16 +153,16 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.ATTACKER_ENTITY, "node.mgmc.port.attacker_entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(LivingDeathEvent.class, (e, b) -> {
-                if (e.getEntity() instanceof Player p) {
+            .registerEvent(MGMCFabricEvents.PlayerDeath.class, (e, b) -> {
+                if (e.entity() instanceof Player p) {
                     b.triggerUuid(p.getUUID().toString())
                      .triggerName(p.getName().getString())
                      .triggerEntity(p)
                      .triggerX(p.getX()).triggerY(p.getY()).triggerZ(p.getZ())
-                     .triggerExtraUuid(e.getSource().getEntity() != null ? e.getSource().getEntity().getUUID().toString() : "")
-                     .triggerExtraEntity(e.getSource().getEntity());
+                     .triggerExtraUuid(e.source().getEntity() != null ? e.source().getEntity().getUUID().toString() : "")
+                     .triggerExtraEntity(e.source().getEntity());
                 }
-            }, e -> e.getEntity() instanceof Player ? BlueprintRouter.PLAYERS_ID : null,
+            }, e -> e.entity() instanceof Player ? BlueprintRouter.PLAYERS_ID : null,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -186,11 +177,11 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(PlayerEvent.PlayerRespawnEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerX(e.getEntity().getX()).triggerY(e.getEntity().getY()).triggerZ(e.getEntity().getZ());
+            .registerEvent(MGMCFabricEvents.PlayerRespawn.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerX(e.player().getX()).triggerY(e.player().getY()).triggerZ(e.player().getZ());
             }, e -> BlueprintRouter.PLAYERS_ID,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
@@ -206,16 +197,16 @@ public class EventNodes {
             .output(NodePorts.DAMAGE_AMOUNT, "node.mgmc.port.damage_amount", NodeDefinition.PortType.FLOAT, NodeThemes.COLOR_PORT_FLOAT)
             .output(NodePorts.ATTACKER_ENTITY, "node.mgmc.port.attacker_entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(LivingIncomingDamageEvent.class, (e, b) -> {
-                if (e.getEntity() instanceof Player p) {
+            .registerEvent(MGMCFabricEvents.PlayerHurt.class, (e, b) -> {
+                if (e.entity() instanceof Player p) {
                     b.triggerUuid(p.getUUID().toString())
                      .triggerName(p.getName().getString())
                      .triggerEntity(p)
-                     .triggerValue(e.getAmount())
-                     .triggerExtraUuid(e.getSource().getEntity() != null ? e.getSource().getEntity().getUUID().toString() : "")
-                     .triggerExtraEntity(e.getSource().getEntity());
+                     .triggerValue(e.amount())
+                     .triggerExtraUuid(e.source().getEntity() != null ? e.source().getEntity().getUUID().toString() : "")
+                     .triggerExtraEntity(e.source().getEntity());
                 }
-            }, e -> e.getEntity() instanceof Player ? BlueprintRouter.PLAYERS_ID : null,
+            }, e -> e.entity() instanceof Player ? BlueprintRouter.PLAYERS_ID : null,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.DAMAGE_AMOUNT -> ctx.triggerValue;
                 case NodePorts.ATTACKER_ENTITY -> ctx.triggerExtraEntity;
@@ -230,12 +221,12 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.ITEM_ID, "node.mgmc.port.item_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(PlayerInteractEvent.RightClickItem.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).toString());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).toString(),
+            .registerEvent(MGMCFabricEvents.UseItem.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.stack().getItem()).toString());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.stack().getItem()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.ITEM_ID -> ctx.triggerItemId;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -249,12 +240,12 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.VICTIM_ENTITY, "node.mgmc.port.victim_entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(AttackEntityEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerExtraUuid(e.getTarget().getUUID().toString())
-                 .triggerExtraEntity(e.getTarget());
+            .registerEvent(MGMCFabricEvents.PlayerAttack.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerExtraUuid(e.target().getUUID().toString())
+                 .triggerExtraEntity(e.target());
             }, e -> BlueprintRouter.PLAYERS_ID,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.VICTIM_ENTITY -> ctx.triggerExtraEntity;
@@ -271,14 +262,14 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.ATTACKER_ENTITY, "node.mgmc.port.attacker_entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(LivingDeathEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerX(e.getEntity().getX()).triggerY(e.getEntity().getY()).triggerZ(e.getEntity().getZ())
-                 .triggerExtraUuid(e.getSource().getEntity() != null ? e.getSource().getEntity().getUUID().toString() : "")
-                 .triggerExtraEntity(e.getSource().getEntity());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()).toString(),
+            .registerEvent(MGMCFabricEvents.EntityDeath.class, (e, b) -> {
+                b.triggerUuid(e.entity().getUUID().toString())
+                 .triggerName(e.entity().getName().getString())
+                 .triggerEntity(e.entity())
+                 .triggerX(e.entity().getX()).triggerY(e.entity().getY()).triggerZ(e.entity().getZ())
+                 .triggerExtraUuid(e.source().getEntity() != null ? e.source().getEntity().getUUID().toString() : "")
+                 .triggerExtraEntity(e.source().getEntity());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.entity().getType()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -294,14 +285,14 @@ public class EventNodes {
             .output(NodePorts.DAMAGE_AMOUNT, "node.mgmc.port.damage_amount", NodeDefinition.PortType.FLOAT, NodeThemes.COLOR_PORT_FLOAT)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.ATTACKER_ENTITY, "node.mgmc.port.attacker_entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(LivingIncomingDamageEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerValue(e.getAmount())
-                 .triggerExtraUuid(e.getSource().getEntity() != null ? e.getSource().getEntity().getUUID().toString() : "")
-                 .triggerExtraEntity(e.getSource().getEntity());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()).toString(),
+            .registerEvent(MGMCFabricEvents.EntityHurt.class, (e, b) -> {
+                b.triggerUuid(e.entity().getUUID().toString())
+                 .triggerName(e.entity().getName().getString())
+                 .triggerEntity(e.entity())
+                 .triggerValue(e.amount())
+                 .triggerExtraUuid(e.source().getEntity() != null ? e.source().getEntity().getUUID().toString() : "")
+                 .triggerExtraEntity(e.source().getEntity());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.entity().getType()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.DAMAGE_AMOUNT -> ctx.triggerValue;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -316,12 +307,12 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(EntityJoinLevelEvent.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerX(e.getEntity().getX()).triggerY(e.getEntity().getY()).triggerZ(e.getEntity().getZ());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()).toString(),
+            .registerEvent(MGMCFabricEvents.EntitySpawn.class, (e, b) -> {
+                b.triggerUuid(e.entity().getUUID().toString())
+                 .triggerName(e.entity().getName().getString())
+                 .triggerEntity(e.entity())
+                 .triggerX(e.entity().getX()).triggerY(e.entity().getY()).triggerZ(e.entity().getZ());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.entity().getType()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -335,12 +326,12 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.ITEM_ID, "node.mgmc.port.item_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post.class, (e, b) -> {
-                b.triggerUuid(e.getPlayer().getUUID().toString())
-                 .triggerName(e.getPlayer().getName().getString())
-                 .triggerEntity(e.getPlayer())
-                 .triggerItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemEntity().getItem().getItem()).toString());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemEntity().getItem().getItem()).toString(),
+            .registerEvent(MGMCFabricEvents.ItemPickup.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.itemEntity().getItem().getItem()).toString());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.itemEntity().getItem().getItem()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.ITEM_ID -> ctx.triggerItemId;
                 case NodePorts.ENTITY -> ctx.triggerEntity;
@@ -355,13 +346,13 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.BLOCK_ID, "node.mgmc.port.block_id", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(PlayerInteractEvent.LeftClickBlock.class, (e, b) -> {
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity())
-                 .triggerX(e.getPos().getX()).triggerY(e.getPos().getY()).triggerZ(e.getPos().getZ())
-                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(e.getPos()).getBlock()).toString());
-            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(e.getPos()).getBlock()).toString(),
+            .registerEvent(MGMCFabricEvents.LeftClickBlock.class, (e, b) -> {
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player())
+                 .triggerX(e.pos().getX()).triggerY(e.pos().getY()).triggerZ(e.pos().getZ())
+                 .triggerBlockId(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.level().getBlockState(e.pos()).getBlock()).toString());
+            }, e -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.level().getBlockState(e.pos()).getBlock()).toString(),
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.XYZ -> ctx.triggerXYZ;
                 case NodePorts.BLOCK_ID -> ctx.triggerBlockId;
@@ -377,8 +368,8 @@ public class EventNodes {
             .output(NodePorts.XYZ, "node.mgmc.port.xyz", NodeDefinition.PortType.XYZ, NodeThemes.COLOR_PORT_XYZ)
             .output(NodePorts.SPEED, "node.mgmc.port.speed", NodeDefinition.PortType.FLOAT, NodeThemes.COLOR_PORT_FLOAT)
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
-            .registerEvent(PlayerTickEvent.Post.class, (e, b) -> {
-                Player player = e.getEntity();
+            .registerEvent(MGMCFabricEvents.PlayerTick.class, (e, b) -> {
+                Player player = e.player();
                 XYZ oldPos = getOldPos(e);
                 double dx = player.getX() - oldPos.x();
                 double dy = player.getY() - oldPos.y();
@@ -393,7 +384,7 @@ public class EventNodes {
                      .triggerSpeed((float) Math.sqrt(distanceSq));
                 }
             }, e -> {
-                Player player = e.getEntity();
+                Player player = e.player();
                 XYZ oldPos = getOldPos(e);
                 double dx = player.getX() - oldPos.x();
                 double dy = player.getY() - oldPos.y();
@@ -414,11 +405,11 @@ public class EventNodes {
             .execOut()
             .output(NodePorts.ENTITY, "node.mgmc.port.entity", NodeDefinition.PortType.ENTITY, NodeThemes.COLOR_PORT_ENTITY)
             .output(NodePorts.NAME, "node.mgmc.port.name", NodeDefinition.PortType.STRING, NodeThemes.COLOR_PORT_STRING)
-            .registerEvent(PlayerEvent.PlayerLoggedOutEvent.class, (e, b) -> {
-                lastPlayerPositions.remove(e.getEntity().getUUID());
-                b.triggerUuid(e.getEntity().getUUID().toString())
-                 .triggerName(e.getEntity().getName().getString())
-                 .triggerEntity(e.getEntity());
+            .registerEvent(MGMCFabricEvents.PlayerLeave.class, (e, b) -> {
+                lastPlayerPositions.remove(e.player().getUUID());
+                b.triggerUuid(e.player().getUUID().toString())
+                 .triggerName(e.player().getName().getString())
+                 .triggerEntity(e.player());
             }, e -> BlueprintRouter.PLAYERS_ID,
             (node, portId, ctx) -> switch (portId) {
                 case NodePorts.ENTITY -> ctx.triggerEntity;

@@ -10,9 +10,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
@@ -125,7 +125,7 @@ public class BlueprintSelectionScreen extends Screen {
     }
 
     private void refreshFileList() {
-        this.list.clearEntries();
+        this.list.clear();
         if (isGlobalMode) {
             try {
                 java.nio.file.Path dir = ltd.opens.mg.mc.core.blueprint.BlueprintManager.getGlobalBlueprintsDir();
@@ -147,7 +147,7 @@ public class BlueprintSelectionScreen extends Screen {
     }
 
     public void updateListFromServer(List<String> blueprints) {
-        this.list.clearEntries();
+        this.list.clear();
         for (String name : blueprints) {
             this.list.add(new BlueprintEntry(name));
         }
@@ -305,24 +305,29 @@ public class BlueprintSelectionScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        boolean isDouble = false; // standard mouseClicked doesn't provide double click info
         if (contextMenu.mouseClicked(event.x(), event.y(), event.buttonInfo().button())) {
             return true;
         }
-        return super.mouseClicked(event, isDouble);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        return super.keyPressed(event);
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
-        return super.charTyped(event);
+    public boolean charTyped(char codePoint, int modifiers) {
+        CharacterEvent event = new CharacterEvent(codePoint, modifiers);
+        return super.charTyped(codePoint, modifiers);
     }
 
     class BlueprintList extends ObjectSelectionList<BlueprintEntry> {
+        public void clear() { clearEntries(); }
         public BlueprintList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
             super(minecraft, width, height, y, itemHeight);
         }
@@ -353,31 +358,28 @@ public class BlueprintSelectionScreen extends Screen {
         }
 
         @Override
-        public void renderContent(GuiGraphics guiGraphics, int index, int top, boolean isHovered, float partialTick) {
-            int entryWidth = this.getWidth();
-            int entryLeft = this.getX();
-            int entryHeight = this.getHeight();
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isHovered, float partialTick) {
+            int entryWidth = BlueprintSelectionScreen.this.list.getRowWidth();
+            int entryLeft = BlueprintSelectionScreen.this.list.getRowLeft();
+            int entryHeight = 18;
             
             // Use getY() if it's set, otherwise fallback to top
-            int y = this.getY();
-            if (y <= 0) y = top;
-            
             // If it's still 0 or less, it might be collapsed, but with ObjectSelectionList 
-            // the y should be managed by the list.
+            // the top should be managed by the list.
             
             String nameToRender = this.displayName;
             
             // Render background if selected or hovered
             if (this == BlueprintSelectionScreen.this.list.getSelected()) {
-                guiGraphics.fill(entryLeft, y, entryLeft + entryWidth, y + entryHeight, 0x44FFFFFF);
-                guiGraphics.renderOutline(entryLeft, y, entryWidth, entryHeight, 0xFFFFCC00);
+                guiGraphics.fill(entryLeft, top, entryLeft + entryWidth, top + entryHeight, 0x44FFFFFF);
+                guiGraphics.renderOutline(entryLeft, top, entryWidth, entryHeight, 0xFFFFCC00);
             } else if (isHovered) {
-                guiGraphics.fill(entryLeft, y, entryLeft + entryWidth, y + entryHeight, 0x22FFFFFF);
-                guiGraphics.renderOutline(entryLeft, y, entryWidth, entryHeight, 0xFF888888);
+                guiGraphics.fill(entryLeft, top, entryLeft + entryWidth, top + entryHeight, 0x22FFFFFF);
+                guiGraphics.renderOutline(entryLeft, top, entryWidth, entryHeight, 0xFF888888);
             }
 
             int color = this == BlueprintSelectionScreen.this.list.getSelected() ? 0xFFFFCC00 : (isHovered ? 0xFFFFFFFF : 0xFFAAAAAA);
-            guiGraphics.drawString(BlueprintSelectionScreen.this.font, nameToRender, entryLeft + 5, y + (entryHeight - 8) / 2, color);
+            guiGraphics.drawString(BlueprintSelectionScreen.this.font, nameToRender, entryLeft + 5, top + (entryHeight - 8) / 2, color);
         }
 
         @Override
@@ -386,7 +388,9 @@ public class BlueprintSelectionScreen extends Screen {
         }
 
         @Override
-        public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, new MouseButtonEvent.ButtonInfo(button), 0);
+        boolean isDouble = false; // standard mouseClicked doesn't provide double click info
             BlueprintSelectionScreen.this.list.setSelected(this);
             
             if (event.buttonInfo().button() == 1) { // Right click

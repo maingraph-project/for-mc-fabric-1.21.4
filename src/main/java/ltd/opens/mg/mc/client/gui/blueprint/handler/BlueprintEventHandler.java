@@ -11,9 +11,9 @@ import ltd.opens.mg.mc.client.gui.screens.*;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.KeyEvent;
+import ltd.opens.mg.mc.client.input.CharacterEvent;
+import ltd.opens.mg.mc.client.input.MouseButtonEvent;
+import ltd.opens.mg.mc.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 
 public class BlueprintEventHandler {
@@ -32,14 +32,14 @@ public class BlueprintEventHandler {
     }
 
     public boolean mouseClicked(MouseButtonEvent event, boolean isDouble, Font font, BlueprintScreen screen) {
+        int button = event.buttonInfo().button();
         double mouseX = event.x();
         double mouseY = event.y();
-        int button = event.buttonInfo().button();
 
         // 0. Quick Search interactions
         if (state.showQuickSearch) {
             if (state.quickSearchEditBox != null) {
-                if (state.quickSearchEditBox.mouseClicked(event, false)) {
+                if (state.quickSearchEditBox.mouseClicked(event.x(), event.y(), event.buttonInfo().button())) {
                     return true;
                 }
                 
@@ -129,9 +129,9 @@ public class BlueprintEventHandler {
     }
 
     public boolean mouseReleased(MouseButtonEvent event, BlueprintScreen screen) {
+        int button = event.buttonInfo().button();
         double mouseX = event.x();
         double mouseY = event.y();
-        int button = event.buttonInfo().button();
 
         if (state.showQuickSearch) {
             state.isMouseDown = false;
@@ -161,7 +161,6 @@ public class BlueprintEventHandler {
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x();
         double mouseY = event.y();
-
         // 1. View interactions (panning drag)
         if (viewHandler.mouseDragged(mouseX, mouseY)) return true;
 
@@ -298,7 +297,7 @@ public class BlueprintEventHandler {
                 }
                 
                 String oldVal = state.quickSearchEditBox.getValue();
-                if (state.quickSearchEditBox.keyPressed(event)) {
+                if (state.quickSearchEditBox.keyPressed(event.key(), event.scanCode(), event.modifiers())) {
                     if (!state.quickSearchEditBox.getValue().equals(oldVal)) {
                         state.updateQuickSearchMatches();
                     }
@@ -314,7 +313,7 @@ public class BlueprintEventHandler {
                 finishMarkerEditing();
                 return true;
             }
-            if (state.markerEditBox.keyPressed(event)) {
+            if (state.markerEditBox.keyPressed(event.key(), event.scanCode(), event.modifiers())) {
                 // Real-time size update
                 state.editingMarkerNode.inputValues.addProperty(ltd.opens.mg.mc.core.blueprint.NodePorts.COMMENT, state.markerEditBox.getValue());
                 state.editingMarkerNode.setSizeDirty(true);
@@ -332,7 +331,7 @@ public class BlueprintEventHandler {
         if (state.showQuickSearch) {
             if (state.quickSearchEditBox != null) {
                 String oldVal = state.quickSearchEditBox.getValue();
-                boolean handled = state.quickSearchEditBox.charTyped(event);
+                boolean handled = state.quickSearchEditBox.charTyped(event.codePoint(), event.modifiers());
                 if (handled && !state.quickSearchEditBox.getValue().equals(oldVal)) {
                     state.updateQuickSearchMatches();
                 }
@@ -342,7 +341,7 @@ public class BlueprintEventHandler {
         }
 
         if (state.editingMarkerNode != null && state.markerEditBox != null) {
-            boolean handled = state.markerEditBox.charTyped(event);
+            boolean handled = state.markerEditBox.charTyped(event.codePoint(), event.modifiers());
             if (handled) {
                 state.editingMarkerNode.inputValues.addProperty(ltd.opens.mg.mc.core.blueprint.NodePorts.COMMENT, state.markerEditBox.getValue());
                 state.editingMarkerNode.setSizeDirty(true);

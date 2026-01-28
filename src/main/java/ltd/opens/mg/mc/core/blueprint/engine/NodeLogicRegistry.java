@@ -1,5 +1,7 @@
 package ltd.opens.mg.mc.core.blueprint.engine;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -132,7 +134,7 @@ public class NodeLogicRegistry {
         if (ctx.triggerEntity instanceof net.minecraft.server.level.ServerPlayer player) {
             if (player.isCreative()) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c[MGMC Error] §f" + blueprintName + " (Node: " + nodeId + "): " + message));
-                player.connection.send(new ltd.opens.mg.mc.network.payloads.RuntimeErrorReportPayload(blueprintName, nodeId, message));
+                ServerPlayNetworking.send(player, new ltd.opens.mg.mc.network.payloads.RuntimeErrorReportPayload(blueprintName, nodeId, message));
             }
         }
     }

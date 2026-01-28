@@ -2,7 +2,10 @@
   "required": true,
   "package": "ltd.opens.mg.mc.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "ItemEntityMixin",
+    "BlockItemMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

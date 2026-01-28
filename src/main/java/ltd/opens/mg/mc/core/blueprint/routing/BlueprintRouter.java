@@ -163,7 +163,7 @@ public class BlueprintRouter {
 
     private Path getMappingsPath(ServerLevel level) {
         if (level == null) {
-            return java.nio.file.Paths.get("mgmc_blueprints/.routing/mappings.json");
+            return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mgmc_blueprints/.routing/mappings.json");
         }
         return level.getServer().getWorldPath(LevelResource.ROOT).resolve("mgmc_blueprints/.routing/mappings.json");
     }

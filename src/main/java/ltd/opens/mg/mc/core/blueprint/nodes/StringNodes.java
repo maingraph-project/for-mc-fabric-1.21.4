@@ -8,7 +8,6 @@ import ltd.opens.mg.mc.core.blueprint.engine.NodeLogicRegistry;
 import ltd.opens.mg.mc.core.blueprint.engine.TypeConverter;
 
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.List;
  */
 public class StringNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // 字符串连接 (Concat)
         NodeHelper.setup("string_concat", "node.mgmc.string_concat.name")

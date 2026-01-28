@@ -2,7 +2,7 @@ package ltd.opens.mg.mc.client.gui.blueprint.manager;
 
 import ltd.opens.mg.mc.client.gui.components.GuiNode;
 import ltd.opens.mg.mc.core.blueprint.NodePorts;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.*;
 
@@ -12,7 +12,7 @@ public class MarkerSearchManager {
 
     private static boolean isJechLoaded() {
         if (!jechChecked) {
-            jechLoaded = ModList.get() != null && ModList.get().isLoaded("jecharacters");
+            jechLoaded = FabricLoader.getInstance().isModLoaded("jecharacters");
             jechChecked = true;
         }
         return jechLoaded;

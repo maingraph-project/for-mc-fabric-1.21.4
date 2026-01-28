@@ -7,14 +7,12 @@ import ltd.opens.mg.mc.core.blueprint.engine.TypeConverter;
 import ltd.opens.mg.mc.core.blueprint.NodePorts;
 import ltd.opens.mg.mc.core.blueprint.NodeThemes;
 import ltd.opens.mg.mc.core.blueprint.events.RegisterMGMCNodesEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 
 /**
  * 比较与布尔逻辑运算节点注册
  */
 public class LogicNodes {
 
-    @SubscribeEvent
     public static void onRegister(RegisterMGMCNodesEvent event) {
         // --- 比较运算 ---
         NodeHelper.setup("compare_eq", "node.mgmc.compare_eq.name")

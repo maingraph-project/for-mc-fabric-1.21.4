@@ -28,12 +28,7 @@ public record NodeDefinition(
         public Builder(String id, String name) {
             this.id = id;
             this.name = name;
-            try {
-                String activeNamespace = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
-                if (activeNamespace != null && !activeNamespace.isEmpty()) {
-                    this.registeredBy = activeNamespace;
-                }
-            } catch (Throwable ignored) {}
+            this.registeredBy = "mgmc";
         }
 
         public Builder registeredBy(String modid) {

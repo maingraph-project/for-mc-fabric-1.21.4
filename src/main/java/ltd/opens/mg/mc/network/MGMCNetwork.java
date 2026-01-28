@@ -1,103 +1,59 @@
 package ltd.opens.mg.mc.network;
 
 import ltd.opens.mg.mc.network.payloads.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 public class MGMCNetwork {
 
-    @SubscribeEvent
-    public static void register(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("1.0.0");
-
+    public static void register() {
+        // Register Payload Types
         // Client -> Server
-        registrar.playToServer(
-            RequestBlueprintListPayload.TYPE,
-            RequestBlueprintListPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleRequestList
-        );
-        registrar.playToServer(
-            RequestBlueprintDataPayload.TYPE,
-            RequestBlueprintDataPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleRequestData
-        );
-        registrar.playToServer(
-            SaveBlueprintPayload.TYPE,
-            SaveBlueprintPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleSave
-        );
-        registrar.playToServer(
-            DeleteBlueprintPayload.TYPE,
-            DeleteBlueprintPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleDelete
-        );
-        registrar.playToServer(
-            RenameBlueprintPayload.TYPE,
-            RenameBlueprintPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleRename
-        );
-        registrar.playToServer(
-            DuplicateBlueprintPayload.TYPE,
-            DuplicateBlueprintPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleDuplicate
-        );
-        registrar.playToServer(
-            RequestMappingsPayload.TYPE,
-            RequestMappingsPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleRequestMappings
-        );
-        registrar.playToServer(
-            SaveMappingsPayload.TYPE,
-            SaveMappingsPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleSaveMappings
-        );
-        registrar.playToServer(
-            WorkbenchActionPayload.TYPE,
-            WorkbenchActionPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleWorkbenchAction
-        );
-        registrar.playToServer(
-            RequestExportPayload.TYPE,
-            RequestExportPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleRequestExport
-        );
-        registrar.playToServer(
-            ImportBlueprintPayload.TYPE,
-            ImportBlueprintPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Server::handleImport
-        );
+        PayloadTypeRegistry.playC2S().register(RequestBlueprintListPayload.TYPE, RequestBlueprintListPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RequestBlueprintDataPayload.TYPE, RequestBlueprintDataPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SaveBlueprintPayload.TYPE, SaveBlueprintPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DeleteBlueprintPayload.TYPE, DeleteBlueprintPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RenameBlueprintPayload.TYPE, RenameBlueprintPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DuplicateBlueprintPayload.TYPE, DuplicateBlueprintPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RequestMappingsPayload.TYPE, RequestMappingsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SaveMappingsPayload.TYPE, SaveMappingsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(WorkbenchActionPayload.TYPE, WorkbenchActionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RequestExportPayload.TYPE, RequestExportPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ImportBlueprintPayload.TYPE, ImportBlueprintPayload.STREAM_CODEC);
 
         // Server -> Client
-        registrar.playToClient(
-            ResponseBlueprintListPayload.TYPE,
-            ResponseBlueprintListPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleResponseList
-        );
-        registrar.playToClient(
-            ResponseBlueprintDataPayload.TYPE,
-            ResponseBlueprintDataPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleResponseData
-        );
-        registrar.playToClient(
-            SaveResultPayload.TYPE,
-            SaveResultPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleSaveResult
-        );
-        registrar.playToClient(
-            ResponseMappingsPayload.TYPE,
-            ResponseMappingsPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleResponseMappings
-        );
-        registrar.playToClient(
-            ResponseExportPayload.TYPE,
-            ResponseExportPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleResponseExport
-        );
-        registrar.playToClient(
-            RuntimeErrorReportPayload.TYPE,
-            RuntimeErrorReportPayload.STREAM_CODEC,
-            BlueprintNetworkHandler.Client::handleRuntimeError
-        );
+        PayloadTypeRegistry.playS2C().register(ResponseBlueprintListPayload.TYPE, ResponseBlueprintListPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ResponseBlueprintDataPayload.TYPE, ResponseBlueprintDataPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(SaveResultPayload.TYPE, SaveResultPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ResponseMappingsPayload.TYPE, ResponseMappingsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ResponseExportPayload.TYPE, ResponseExportPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RuntimeErrorReportPayload.TYPE, RuntimeErrorReportPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC);
+
+        // Register Handlers
+        // Client -> Server
+        ServerPlayNetworking.registerGlobalReceiver(RequestBlueprintListPayload.TYPE, BlueprintNetworkHandler.Server::handleRequestList);
+        ServerPlayNetworking.registerGlobalReceiver(RequestBlueprintDataPayload.TYPE, BlueprintNetworkHandler.Server::handleRequestData);
+        ServerPlayNetworking.registerGlobalReceiver(SaveBlueprintPayload.TYPE, BlueprintNetworkHandler.Server::handleSave);
+        ServerPlayNetworking.registerGlobalReceiver(DeleteBlueprintPayload.TYPE, BlueprintNetworkHandler.Server::handleDelete);
+        ServerPlayNetworking.registerGlobalReceiver(RenameBlueprintPayload.TYPE, BlueprintNetworkHandler.Server::handleRename);
+        ServerPlayNetworking.registerGlobalReceiver(DuplicateBlueprintPayload.TYPE, BlueprintNetworkHandler.Server::handleDuplicate);
+        ServerPlayNetworking.registerGlobalReceiver(RequestMappingsPayload.TYPE, BlueprintNetworkHandler.Server::handleRequestMappings);
+        ServerPlayNetworking.registerGlobalReceiver(SaveMappingsPayload.TYPE, BlueprintNetworkHandler.Server::handleSaveMappings);
+        ServerPlayNetworking.registerGlobalReceiver(WorkbenchActionPayload.TYPE, BlueprintNetworkHandler.Server::handleWorkbenchAction);
+        ServerPlayNetworking.registerGlobalReceiver(RequestExportPayload.TYPE, BlueprintNetworkHandler.Server::handleRequestExport);
+        ServerPlayNetworking.registerGlobalReceiver(ImportBlueprintPayload.TYPE, BlueprintNetworkHandler.Server::handleImport);
+    }
+
+    public static void registerClient() {
+        // Server -> Client Handlers
+        ClientPlayNetworking.registerGlobalReceiver(ResponseBlueprintListPayload.TYPE, BlueprintNetworkHandler.Client::handleResponseList);
+        ClientPlayNetworking.registerGlobalReceiver(ResponseBlueprintDataPayload.TYPE, BlueprintNetworkHandler.Client::handleResponseData);
+        ClientPlayNetworking.registerGlobalReceiver(SaveResultPayload.TYPE, BlueprintNetworkHandler.Client::handleSaveResult);
+        ClientPlayNetworking.registerGlobalReceiver(ResponseMappingsPayload.TYPE, BlueprintNetworkHandler.Client::handleResponseMappings);
+        ClientPlayNetworking.registerGlobalReceiver(ResponseExportPayload.TYPE, BlueprintNetworkHandler.Client::handleResponseExport);
+        ClientPlayNetworking.registerGlobalReceiver(RuntimeErrorReportPayload.TYPE, BlueprintNetworkHandler.Client::handleRuntimeError);
+        ClientPlayNetworking.registerGlobalReceiver(OpenEditorPayload.TYPE, BlueprintNetworkHandler.Client::handleOpenEditor);
     }
 }
