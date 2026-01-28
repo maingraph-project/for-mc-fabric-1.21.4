@@ -40,13 +40,13 @@ public class MaingraphforMC implements ModInitializer {
         
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             serverManager = new BlueprintManager();
-            serverManager.getRouter().load(server.overworld());
+            serverManager.getRouter().load(server);
             
             globalVariableManager = new GlobalVariableManager();
-            globalVariableManager.load(server.overworld());
+            globalVariableManager.load(server);
             
             entityVariableManager = new EntityVariableManager();
-            entityVariableManager.load(server.overworld());
+            entityVariableManager.load(server);
             
             LOGGER.info("MGMC: Blueprint manager, global and entity variables initialized for world.");
         });

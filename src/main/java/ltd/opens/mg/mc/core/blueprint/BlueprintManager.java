@@ -3,7 +3,7 @@ package ltd.opens.mg.mc.core.blueprint;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import ltd.opens.mg.mc.core.blueprint.routing.BlueprintRouter;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -88,11 +88,11 @@ public class BlueprintManager {
         return false;
     }
 
-    public Path getBlueprintsDir(ServerLevel level) {
-        if (level == null) {
+    public Path getBlueprintsDir(MinecraftServer server) {
+        if (server == null) {
             return getGlobalBlueprintsDir();
         }
-        Path dir = level.getServer().getWorldPath(LevelResource.ROOT).resolve("mgmc_blueprints");
+        Path dir = server.getWorldPath(LevelResource.ROOT).resolve("mgmc_blueprints");
         if (!Files.exists(dir)) {
             try {
                 Files.createDirectories(dir);
@@ -115,25 +115,25 @@ public class BlueprintManager {
         return dir;
     }
 
-    public static boolean isMultiplayer(ServerLevel level) {
-        if (level == null || level.getServer() == null) return false;
-        return level.getServer().isDedicatedServer() || level.getServer().isPublished();
+    public static boolean isMultiplayer(MinecraftServer server) {
+        if (server == null) return false;
+        return server.isDedicatedServer() || server.isPublished();
     }
 
-    public JsonObject getBlueprint(ServerLevel level, String name) {
+    public JsonObject getBlueprint(MinecraftServer server, String name) {
         if (!isValidFileName(name)) return null;
         try {
             final String fileName = name.endsWith(".json") ? name : name + ".json";
             
             // 1. 尝试从存档目录加载
             Path dataFile = null;
-            if (level != null) {
-                dataFile = getBlueprintsDir(level).resolve(fileName);
+            if (server != null) {
+                dataFile = getBlueprintsDir(server).resolve(fileName);
             }
             
             // 2. 如果存档目录没有，且不是专服/联机模式，尝试从全局目录加载
-            if ((dataFile == null || !Files.exists(dataFile)) && level != null) {
-                if (!isMultiplayer(level)) {
+            if ((dataFile == null || !Files.exists(dataFile)) && server != null) {
+                if (!isMultiplayer(server)) {
                     Path globalFile = getGlobalBlueprintsDir().resolve(fileName);
                     if (Files.exists(globalFile)) {
                         dataFile = globalFile;
@@ -141,8 +141,8 @@ public class BlueprintManager {
                 }
             }
             
-            // 如果是主界面模式 (level == null)，直接用全局目录
-            if (level == null) {
+            // 如果是主界面模式 (server == null)，直接用全局目录
+            if (server == null) {
                 dataFile = getGlobalBlueprintsDir().resolve(fileName);
             }
             
@@ -175,15 +175,15 @@ public class BlueprintManager {
         return null;
     }
 
-    public long getBlueprintVersion(ServerLevel level, String name) {
+    public long getBlueprintVersion(MinecraftServer server, String name) {
         if (!isValidFileName(name)) return -1;
         String fileName = name.endsWith(".json") ? name : name + ".json";
-        getBlueprint(level, fileName); // Ensure it's in cache
+        getBlueprint(server, fileName); // Ensure it's in cache
         CachedBlueprint cached = blueprintCache.get(fileName);
         return cached != null ? cached.version : -1;
     }
 
-    public CompletableFuture<SaveResult> saveBlueprintAsync(ServerLevel level, String name, String data, long expectedVersion) {
+    public CompletableFuture<SaveResult> saveBlueprintAsync(MinecraftServer server, String name, String data, long expectedVersion) {
         if (!isValidFileName(name)) {
             return CompletableFuture.completedFuture(new SaveResult(false, "Invalid file name.", -1));
         }
@@ -191,9 +191,9 @@ public class BlueprintManager {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String fileName = name.endsWith(".json") ? name : name + ".json";
-                Path dataFile = getBlueprintsDir(level).resolve(fileName);
+                Path dataFile = getBlueprintsDir(server).resolve(fileName);
                 
-                long currentVersion = getBlueprintVersion(level, name);
+                long currentVersion = getBlueprintVersion(server, name);
                 
                 if (currentVersion != -1 && expectedVersion != -1 && currentVersion != expectedVersion) {
                     return new SaveResult(false, "Race condition detected: blueprint has been modified by another user.", currentVersion);
@@ -227,12 +227,12 @@ public class BlueprintManager {
         }, IO_EXECUTOR);
     }
 
-    public CompletableFuture<Boolean> deleteBlueprintAsync(ServerLevel level, String name) {
+    public CompletableFuture<Boolean> deleteBlueprintAsync(net.minecraft.server.MinecraftServer server, String name) {
         if (!isValidFileName(name)) return CompletableFuture.completedFuture(false);
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String fileName = name.endsWith(".json") ? name : name + ".json";
-                Path dataFile = getBlueprintsDir(level).resolve(fileName);
+                Path dataFile = getBlueprintsDir(server).resolve(fileName);
                 if (Files.exists(dataFile)) {
                     Files.delete(dataFile);
                     blueprintCache.remove(fileName);
@@ -248,25 +248,25 @@ public class BlueprintManager {
         }, IO_EXECUTOR);
     }
 
-    public CompletableFuture<Boolean> renameBlueprintAsync(ServerLevel level, String oldName, String newName) {
+    public CompletableFuture<Boolean> renameBlueprintAsync(net.minecraft.server.MinecraftServer server, String oldName, String newName) {
         if (!isValidFileName(oldName) || !isValidFileName(newName)) return CompletableFuture.completedFuture(false);
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String oldFileName = oldName.endsWith(".json") ? oldName : oldName + ".json";
                 String newFileName = newName.endsWith(".json") ? newName : newName + ".json";
-                Path oldPath = getBlueprintsDir(level).resolve(oldFileName);
-                Path newPath = getBlueprintsDir(level).resolve(newFileName);
+                Path oldPath = getBlueprintsDir(server).resolve(oldFileName);
+                Path newPath = getBlueprintsDir(server).resolve(newFileName);
 
                 if (Files.exists(oldPath) && !Files.exists(newPath)) {
                     // Load, update name property, and save to new location
-                    JsonObject bp = getBlueprint(level, oldName);
+                    JsonObject bp = getBlueprint(server, oldName);
                     if (bp != null) {
                         // 移除对 "name" 字段的写入，现在以前台显示的文件名为准
                         Files.writeString(newPath, bp.toString());
                         Files.delete(oldPath);
                         
                         blueprintCache.remove(oldFileName);
-                        blueprintCache.put(newFileName, new CachedBlueprint(bp, System.currentTimeMillis(), getBlueprintVersion(level, oldName)));
+                        blueprintCache.put(newFileName, new CachedBlueprint(bp, System.currentTimeMillis(), getBlueprintVersion(server, oldName)));
                         
                         synchronized (allBlueprintsCache) {
                             lastAllBlueprintsRefresh = 0;
@@ -281,17 +281,17 @@ public class BlueprintManager {
         }, IO_EXECUTOR);
     }
 
-    public CompletableFuture<Boolean> duplicateBlueprintAsync(ServerLevel level, String sourceName, String targetName) {
+    public CompletableFuture<Boolean> duplicateBlueprintAsync(net.minecraft.server.MinecraftServer server, String sourceName, String targetName) {
         if (!isValidFileName(sourceName) || !isValidFileName(targetName)) return CompletableFuture.completedFuture(false);
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String sourceFileName = sourceName.endsWith(".json") ? sourceName : sourceName + ".json";
                 String targetFileName = targetName.endsWith(".json") ? targetName : targetName + ".json";
-                Path sourcePath = getBlueprintsDir(level).resolve(sourceFileName);
-                Path targetPath = getBlueprintsDir(level).resolve(targetFileName);
+                Path sourcePath = getBlueprintsDir(server).resolve(sourceFileName);
+                Path targetPath = getBlueprintsDir(server).resolve(targetFileName);
 
                 if (Files.exists(sourcePath) && !Files.exists(targetPath)) {
-                    JsonObject bp = getBlueprint(level, sourceName);
+                    JsonObject bp = getBlueprint(server, sourceName);
                     if (bp != null) {
                         // Create a deep copy to avoid modifying the original in cache
                         JsonObject copy = JsonParser.parseString(bp.toString()).getAsJsonObject();
@@ -315,9 +315,9 @@ public class BlueprintManager {
         }, IO_EXECUTOR);
     }
 
-    public SaveResult saveBlueprint(ServerLevel level, String name, String data, long expectedVersion) {
+    public SaveResult saveBlueprint(net.minecraft.server.MinecraftServer server, String name, String data, long expectedVersion) {
         try {
-            return saveBlueprintAsync(level, name, data, expectedVersion).get(5, TimeUnit.SECONDS);
+            return saveBlueprintAsync(server, name, data, expectedVersion).get(5, TimeUnit.SECONDS);
         } catch (Exception e) {
             return new SaveResult(false, "Save timeout or error: " + e.getMessage(), -1);
         }
@@ -325,11 +325,11 @@ public class BlueprintManager {
 
     public record SaveResult(boolean success, String message, long newVersion) {}
 
-    public Collection<JsonObject> getAllBlueprints(ServerLevel level) {
-        return getAllBlueprints(level, false);
+    public Collection<JsonObject> getAllBlueprints(net.minecraft.server.MinecraftServer server) {
+        return getAllBlueprints(server, false);
     }
 
-    public Collection<JsonObject> getAllBlueprints(ServerLevel level, boolean force) {
+    public Collection<JsonObject> getAllBlueprints(net.minecraft.server.MinecraftServer server, boolean force) {
         long now = System.currentTimeMillis();
         synchronized (allBlueprintsCache) {
             if (!force && now - lastAllBlueprintsRefresh < CACHE_REFRESH_INTERVAL) {
@@ -340,23 +340,23 @@ public class BlueprintManager {
         Map<String, JsonObject> all = new LinkedHashMap<>();
         try {
             // 1. 优先加载存档蓝图
-            Path dir = getBlueprintsDir(level);
+            Path dir = getBlueprintsDir(server);
             try (var stream = Files.list(dir)) {
                 stream.filter(p -> p.toString().endsWith(".json")).forEach(p -> {
                     String name = p.getFileName().toString();
-                    JsonObject bp = getBlueprint(level, name);
+                    JsonObject bp = getBlueprint(server, name);
                     if (bp != null) all.put(name, bp);
                 });
             }
 
             // 2. 如果不是专服/联机模式，加载全局蓝图（不覆盖同名存档蓝图）
-            if (!isMultiplayer(level)) {
+            if (!isMultiplayer(server)) {
                 Path globalDir = getGlobalBlueprintsDir();
                 try (var stream = Files.list(globalDir)) {
                     stream.filter(p -> p.toString().endsWith(".json")).forEach(p -> {
                         String name = p.getFileName().toString();
                         if (!all.containsKey(name)) {
-                            JsonObject bp = getBlueprint(level, name);
+                            JsonObject bp = getBlueprint(server, name);
                             if (bp != null) all.put(name, bp);
                         }
                     });
@@ -375,14 +375,14 @@ public class BlueprintManager {
         return new ArrayList<>(all.values());
     }
 
-    public List<JsonObject> getBlueprintsForId(ServerLevel level, String... ids) {
+    public List<JsonObject> getBlueprintsForId(net.minecraft.server.MinecraftServer server, String... ids) {
         List<JsonObject> result = new ArrayList<>();
         Set<String> processedPaths = new HashSet<>();
         
         for (String id : ids) {
             for (String path : router.getMappedBlueprints(id)) {
                 if (processedPaths.add(path)) {
-                    JsonObject bp = getBlueprint(level, path);
+                    JsonObject bp = getBlueprint(server, path);
                     if (bp != null) result.add(bp);
                 }
             }

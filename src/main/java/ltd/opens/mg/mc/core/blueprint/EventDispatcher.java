@@ -97,7 +97,7 @@ public class EventDispatcher {
             for (String id : ids) {
                 Set<String> blueprintNames = MaingraphforMC.getServerManager().getRouter().getMappedBlueprints(id);
                 for (String name : blueprintNames) {
-                    JsonObject blueprint = MaingraphforMC.getServerManager().getBlueprint((ServerLevel)level, name);
+                    JsonObject blueprint = MaingraphforMC.getServerManager().getBlueprint(serverLevel.getServer(), name);
                     if (blueprint != null) {
                         BlueprintEngine.triggerEvent(blueprint, def.id(), event, metadata);
                     }

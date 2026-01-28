@@ -172,7 +172,7 @@ public class ControlFlowNodes {
                     if (ctx.level instanceof ServerLevel serverLevel) {
                         ltd.opens.mg.mc.core.blueprint.BlueprintManager manager = MaingraphforMC.getServerManager();
                         if (manager != null) {
-                            JsonObject bpJson = manager.getBlueprint(serverLevel, name);
+                            JsonObject bpJson = manager.getBlueprint(serverLevel.getServer(), name);
                             if (bpJson != null) {
                             String[] argsArr = argsList.stream().map(TypeConverter::toString).toArray(String[]::new);
                             NodeContext.Builder builder = new NodeContext.Builder(serverLevel)

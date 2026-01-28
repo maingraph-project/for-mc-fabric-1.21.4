@@ -27,14 +27,14 @@ public class BlueprintNetworkHandler {
             return player.getServer().getProfilePermissions(player.getGameProfile()) >= 2;
         }
 
-        private static java.util.List<String> getBlueprintNames(ServerLevel level, boolean force) {
+        private static java.util.List<String> getBlueprintNames(net.minecraft.server.MinecraftServer server, boolean force) {
             var manager = MaingraphforMC.getServerManager();
             if (manager == null) return java.util.Collections.emptyList();
             
             java.util.Set<String> blueprintNames = new java.util.HashSet<>();
             
             // 1. 优先从存档目录加载
-            try (var stream = java.nio.file.Files.list(manager.getBlueprintsDir(level))) {
+            try (var stream = java.nio.file.Files.list(manager.getBlueprintsDir(server))) {
                 stream.filter(p -> p.toString().endsWith(".json"))
                         .map(p -> p.getFileName().toString())
                         .forEach(blueprintNames::add);
@@ -43,7 +43,7 @@ public class BlueprintNetworkHandler {
             }
 
             // 2. 如果不是专服/联机模式，合并全局目录蓝图（不重复添加）
-            if (!ltd.opens.mg.mc.core.blueprint.BlueprintManager.isMultiplayer(level)) {
+            if (!ltd.opens.mg.mc.core.blueprint.BlueprintManager.isMultiplayer(server)) {
                 try (var stream = java.nio.file.Files.list(ltd.opens.mg.mc.core.blueprint.BlueprintManager.getGlobalBlueprintsDir())) {
                     stream.filter(p -> p.toString().endsWith(".json"))
                             .map(p -> p.getFileName().toString())
@@ -64,7 +64,7 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) {
                     return;
                 }
-                context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames(context.server(), true)));
             });
         }
 
@@ -76,9 +76,9 @@ public class BlueprintNetworkHandler {
                 }
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
+                JsonObject bp = manager.getBlueprint(context.server(), payload.name());
                 if (bp != null) {
-                    long version = manager.getBlueprintVersion((ServerLevel) player.level(), payload.name());
+                    long version = manager.getBlueprintVersion(context.server(), payload.name());
                     context.responseSender().sendPacket(new ResponseBlueprintDataPayload(payload.name(), bp.toString(), version));
                 }
             });
@@ -94,7 +94,7 @@ public class BlueprintNetworkHandler {
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 manager.saveBlueprintAsync(
-                        (ServerLevel) player.level(),
+                        context.server(),
                         payload.name(),
                         payload.data(),
                         payload.expectedVersion()
@@ -110,9 +110,9 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                manager.deleteBlueprintAsync((ServerLevel) player.level(), payload.name()).thenAccept(success -> {
+                manager.deleteBlueprintAsync(context.server(), payload.name()).thenAccept(success -> {
                     if (success) {
-                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames(context.server(), true)));
                     }
                 });
             });
@@ -124,9 +124,9 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                manager.renameBlueprintAsync((ServerLevel) player.level(), payload.oldName(), payload.newName()).thenAccept(success -> {
+                manager.renameBlueprintAsync(context.server(), payload.oldName(), payload.newName()).thenAccept(success -> {
                     if (success) {
-                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames(context.server(), true)));
                     }
                 });
             });
@@ -138,9 +138,9 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                manager.duplicateBlueprintAsync((ServerLevel) player.level(), payload.sourceName(), payload.targetName()).thenAccept(success -> {
+                manager.duplicateBlueprintAsync(context.server(), payload.sourceName(), payload.targetName()).thenAccept(success -> {
                     if (success) {
-                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames(context.server(), true)));
                     }
                 });
             });
@@ -152,7 +152,7 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
+                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable(context.server())));
             });
         }
 
@@ -162,8 +162,8 @@ public class BlueprintNetworkHandler {
                 if (!hasPermission(player)) return;
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
-                manager.getRouter().updateAllMappings((ServerLevel) player.level(), payload.mappings());
-                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable((ServerLevel) player.level())));
+                manager.getRouter().updateAllMappings(context.server(), payload.mappings());
+                context.responseSender().sendPacket(new ResponseMappingsPayload(manager.getRouter().getFullRoutingTable(context.server())));
             });
         }
 
@@ -202,7 +202,7 @@ public class BlueprintNetworkHandler {
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 
-                JsonObject bp = manager.getBlueprint((ServerLevel) player.level(), payload.name());
+                JsonObject bp = manager.getBlueprint(context.server(), payload.name());
                 if (bp != null) {
                     java.util.Map<String, java.util.Set<String>> relatedMappings = new java.util.HashMap<>();
                     var router = manager.getRouter();
@@ -223,20 +223,20 @@ public class BlueprintNetworkHandler {
                 var manager = MaingraphforMC.getServerManager();
                 if (manager == null) return;
                 
-                manager.saveBlueprintAsync((ServerLevel) player.level(), payload.name(), payload.data(), -1).thenAccept(result -> {
+                manager.saveBlueprintAsync(context.server(), payload.name(), payload.data(), -1).thenAccept(result -> {
                     if (result.success()) {
                         var router = manager.getRouter();
-                        java.util.Map<String, java.util.Set<String>> currentMappings = new java.util.HashMap<>(router.getFullRoutingTable((ServerLevel) player.level()));
+                        java.util.Map<String, java.util.Set<String>> currentMappings = new java.util.HashMap<>(router.getFullRoutingTable(context.server()));
                         
                         payload.mappings().forEach((id, blueprints) -> {
                             java.util.Set<String> set = currentMappings.computeIfAbsent(id, k -> new java.util.HashSet<>());
                             set.addAll(blueprints);
                         });
                         
-                        router.updateAllMappings((ServerLevel) player.level(), currentMappings);
+                        router.updateAllMappings(context.server(), currentMappings);
                         
-                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames((ServerLevel) player.level(), true)));
-                        context.responseSender().sendPacket(new ResponseMappingsPayload(router.getFullRoutingTable((ServerLevel) player.level())));
+                        context.responseSender().sendPacket(new ResponseBlueprintListPayload(getBlueprintNames(context.server(), true)));
+                        context.responseSender().sendPacket(new ResponseMappingsPayload(router.getFullRoutingTable(context.server())));
                     }
                 });
             });

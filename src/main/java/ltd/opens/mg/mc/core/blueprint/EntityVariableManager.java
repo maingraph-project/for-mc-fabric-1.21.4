@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import ltd.opens.mg.mc.core.blueprint.engine.TypeConverter;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,8 +29,8 @@ public class EntityVariableManager {
     private final Map<String, Map<String, Object>> entityVariables = new ConcurrentHashMap<>();
     private Path variablesFile;
 
-    public void load(ServerLevel level) {
-        this.variablesFile = level.getServer().getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
+    public void load(MinecraftServer server) {
+        this.variablesFile = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
         entityVariables.clear();
         
         if (Files.exists(variablesFile)) {

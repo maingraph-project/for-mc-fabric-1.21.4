@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,13 +39,13 @@ public class BlueprintRouter {
     }
 
     /**
-     * 从指定世界的路由表文件加载
+     * 从指定服务器的路由表文件加载
      */
-    public void load(ServerLevel level) {
+    public void load(MinecraftServer server) {
         Map<String, Set<String>> combinedTable = new ConcurrentHashMap<>();
 
         // 1. 加载全局映射 (仅在单机/非专服模式下加载)
-        if (!BlueprintManager.isMultiplayer(level)) {
+        if (!BlueprintManager.isMultiplayer(server)) {
             Path globalPath = getMappingsPath(null);
             if (Files.exists(globalPath)) {
                 try (FileReader reader = new FileReader(globalPath.toFile())) {
@@ -70,8 +70,8 @@ public class BlueprintRouter {
         }
 
         // 2. 加载存档映射并合并
-        if (level != null) {
-            Path savePath = getMappingsPath(level);
+        if (server != null) {
+            Path savePath = getMappingsPath(server);
             if (Files.exists(savePath)) {
                 try (FileReader reader = new FileReader(savePath.toFile())) {
                     JsonObject json = GSON.fromJson(reader, JsonObject.class);
@@ -89,7 +89,7 @@ public class BlueprintRouter {
                     LOGGER.error("MGMC: Failed to load save mappings from " + savePath, e);
                 }
             } else {
-                save(level); // 为存档创建初始文件
+                save(server); // 为存档创建初始文件
             }
         }
 
@@ -97,20 +97,20 @@ public class BlueprintRouter {
     }
 
     /**
-     * 保存路由表到指定世界的路由表文件
+     * 保存路由表到指定服务器的路由表文件
      */
     public Map<String, Set<String>> getRoutingTable() {
         return routingTable.get();
     }
 
-    public synchronized void save(ServerLevel level) {
-        Path filePath = getMappingsPath(level);
+    public synchronized void save(MinecraftServer server) {
+        Path filePath = getMappingsPath(server);
         try {
             Files.createDirectories(filePath.getParent());
             
             // 准备全局映射以便在保存存档时做差集
             Map<String, Set<String>> globalMappings = new HashMap<>();
-            if (level != null) {
+            if (server != null) {
                 Path globalPath = getMappingsPath(null);
                 if (Files.exists(globalPath)) {
                     try (FileReader reader = new FileReader(globalPath.toFile())) {
@@ -136,7 +136,7 @@ public class BlueprintRouter {
                     String id = entry.getKey();
                     Set<String> blueprints = entry.getValue();
                     
-                    if (level != null) {
+                    if (server != null) {
                         // 如果是保存到存档，排除掉全局已有的映射，实现“增量保存”
                         Set<String> globalBps = globalMappings.getOrDefault(id, Collections.emptySet());
                         Set<String> localOnlyBps = new HashSet<>(blueprints);
@@ -161,11 +161,11 @@ public class BlueprintRouter {
         }
     }
 
-    private Path getMappingsPath(ServerLevel level) {
-        if (level == null) {
+    private Path getMappingsPath(MinecraftServer server) {
+        if (server == null) {
             return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mgmc_blueprints/.routing/mappings.json");
         }
-        return level.getServer().getWorldPath(LevelResource.ROOT).resolve("mgmc_blueprints/.routing/mappings.json");
+        return server.getWorldPath(LevelResource.ROOT).resolve("mgmc_blueprints/.routing/mappings.json");
     }
 
     /**
@@ -208,10 +208,10 @@ public class BlueprintRouter {
     /**
      * 获取完整的路由表快照
      */
-    public Map<String, Set<String>> getFullRoutingTable(ServerLevel level) {
+    public Map<String, Set<String>> getFullRoutingTable(MinecraftServer server) {
         Map<String, Set<String>> copy = new HashMap<>();
-        boolean isMultiplayer = BlueprintManager.isMultiplayer(level);
-        Path saveDir = level != null ? MaingraphforMC.getServerManager().getBlueprintsDir(level) : null;
+        boolean isMultiplayer = BlueprintManager.isMultiplayer(server);
+        Path saveDir = server != null ? MaingraphforMC.getServerManager().getBlueprintsDir(server) : null;
 
         routingTable.get().forEach((id, blueprints) -> {
             Set<String> filteredBlueprints = new HashSet<>();
@@ -234,7 +234,7 @@ public class BlueprintRouter {
     }
 
     /**
-     * @deprecated Use {@link #getFullRoutingTable(ServerLevel)}
+     * @deprecated Use {@link #getFullRoutingTable(MinecraftServer)}
      */
     @Deprecated
     public Map<String, Set<String>> getFullRoutingTable() {
@@ -244,9 +244,9 @@ public class BlueprintRouter {
     /**
      * 批量更新路由表并保存
      */
-    public void updateAllMappings(ServerLevel level, Map<String, Set<String>> newMappings) {
+    public void updateAllMappings(MinecraftServer server, Map<String, Set<String>> newMappings) {
         routingTable.set(toConcurrentTable(newMappings));
-        save(level);
+        save(server);
 
         // 核心修复：当路由映射更新时，必须清理服务端缓存
         BlueprintManager manager = MaingraphforMC.getServerManager();
